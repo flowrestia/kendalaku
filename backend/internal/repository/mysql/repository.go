@@ -681,8 +681,8 @@ func (r *Repository) GetIssuesDueSoon(hours int) ([]domain.OrderIssue, error) {
 			o.kode_pesanan,
 			o.nama_pelanggan,
 			c.nama AS category_nama,
-			c.warna_hex AS category_warna_hex,
-			c.ikon AS category_ikon,
+			COALESCE(NULLIF(c.warna_hex, ''), '#4F46E5') AS category_warna_hex,
+			COALESCE(NULLIF(c.ikon, ''), 'warning_amber_rounded') AS category_ikon,
 			COALESCE(u_assign.nama, '-') AS assigned_nama,
 			u_creator.nama AS created_by_nama,
 			(oi.status NOT IN ('selesai', 'ditolak') AND oi.tenggat_at < UTC_TIMESTAMP()) AS is_overdue

@@ -5,9 +5,12 @@ import (
 	"log"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
+
+const defaultDevJWTSecret = "kendalaku_jwt_super_secret_key_2026"
 
 type Config struct {
 	AppEnv         string
@@ -20,6 +23,7 @@ type Config struct {
 	DBName         string
 	JWTSecret      string
 	JWTExpiryHours int
+	CORSOrigins    string
 }
 
 func LoadConfig() *Config {
@@ -40,13 +44,18 @@ func LoadConfig() *Config {
 		DBUser:         getEnv("DB_USER", "kendalaku_user"),
 		DBPassword:     getEnv("DB_PASSWORD", "kendalaku_pass"),
 		DBName:         getEnv("DB_NAME", "kendalaku_db"),
-		JWTSecret:      getEnv("JWT_SECRET", "kendalaku_jwt_super_secret_key_2026"),
+		JWTSecret:      getEnv("JWT_SECRET", ""),
 		JWTExpiryHours: expiryHours,
+		CORSOrigins:    getEnv("CORS_ORIGINS", ""),
 	}
 
-	if cfg.JWTSecret == "" {
-		log.Println("[WARN] JWT_SECRET kosong, menggunakan fallback rahasia default")
-		cfg.JWTSecret = "kendalaku_jwt_super_secret_key_2026"
+	if strings.EqualFold(cfg.AppEnv, "production") {
+		if cfg.JWTSecret == "" || cfg.JWTSecret == defaultDevJWTSecret {
+			log.Fatal("[FATAL] JWT_SECRET wajib disetel dan tidak boleh menggunakan nilai default pada mode production")
+		}
+	} else if cfg.JWTSecret == "" {
+		log.Println("[WARN] JWT_SECRET kosong, menggunakan fallback rahasia default (khusus development)")
+		cfg.JWTSecret = defaultDevJWTSecret
 	}
 
 	return cfg
