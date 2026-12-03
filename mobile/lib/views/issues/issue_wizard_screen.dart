@@ -54,7 +54,7 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
         assignedTo: _selectedPetugas?.id,
       );
 
-      ref.invalidate(issuesListProvider);
+      invalidateAfterIssueMutation(ref, newIssue.id);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

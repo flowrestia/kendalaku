@@ -113,6 +113,9 @@ class IssueFilterState {
   final String? prioritas;
   final int? categoryId;
   final dynamic assignedTo; // int atau String 'me'
+  final String? from;
+  final String? to;
+  final bool? isArchived;
   final bool? isOverdue;
 
   IssueFilterState({
@@ -121,6 +124,9 @@ class IssueFilterState {
     this.prioritas,
     this.categoryId,
     this.assignedTo,
+    this.from,
+    this.to,
+    this.isArchived,
     this.isOverdue,
   });
 
@@ -130,11 +136,17 @@ class IssueFilterState {
     String? prioritas,
     int? categoryId,
     dynamic assignedTo,
+    String? from,
+    String? to,
+    bool? isArchived,
     bool? isOverdue,
     bool clearStatus = false,
     bool clearPrioritas = false,
     bool clearCategory = false,
     bool clearAssigned = false,
+    bool clearFrom = false,
+    bool clearTo = false,
+    bool clearArchived = false,
     bool clearOverdue = false,
   }) {
     return IssueFilterState(
@@ -143,6 +155,9 @@ class IssueFilterState {
       prioritas: clearPrioritas ? null : (prioritas ?? this.prioritas),
       categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
       assignedTo: clearAssigned ? null : (assignedTo ?? this.assignedTo),
+      from: clearFrom ? null : (from ?? this.from),
+      to: clearTo ? null : (to ?? this.to),
+      isArchived: clearArchived ? null : (isArchived ?? this.isArchived),
       isOverdue: clearOverdue ? null : (isOverdue ?? this.isOverdue),
     );
   }
@@ -154,19 +169,34 @@ class IssueFilterNotifier extends Notifier<IssueFilterState> {
 
   void updateFilter(IssueFilterState Function(IssueFilterState) update) {
     state = update(state);
+    ref.read(issueLimitProvider.notifier).reset();
   }
 
   void reset() {
     state = IssueFilterState();
+    ref.read(issueLimitProvider.notifier).reset();
   }
 }
 
 final issueFilterProvider = NotifierProvider<IssueFilterNotifier, IssueFilterState>(IssueFilterNotifier.new);
 
+class IssueLimitNotifier extends Notifier<int> {
+  static const int pageSize = 20;
+
+  @override
+  int build() => pageSize;
+
+  void loadMore() => state = state + pageSize;
+  void reset() => state = pageSize;
+}
+
+final issueLimitProvider = NotifierProvider<IssueLimitNotifier, int>(IssueLimitNotifier.new);
+
 // Issues List Provider
 final issuesListProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
   final repo = ref.watch(repositoryProvider);
   final filter = ref.watch(issueFilterProvider);
+  final limit = ref.watch(issueLimitProvider);
 
   return repo.getIssues(
     search: filter.search,
@@ -174,10 +204,30 @@ final issuesListProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref
     prioritas: filter.prioritas,
     categoryId: filter.categoryId,
     assignedTo: filter.assignedTo,
+    from: filter.from,
+    to: filter.to,
+    isArchived: filter.isArchived,
     isOverdue: filter.isOverdue,
-    limit: 50,
+    page: 1,
+    limit: limit,
   );
 });
+
+/// Helper terpusat untuk meng-invalidate seluruh provider terkait setelah mutasi data kendala
+void invalidateAfterIssueMutation(WidgetRef ref, [int? issueId]) {
+  ref.invalidate(issuesListProvider);
+  if (issueId != null && issueId > 0) {
+    ref.invalidate(issueDetailProvider(issueId));
+    ref.invalidate(issueTransitionsProvider(issueId));
+    ref.invalidate(issueCommentsProvider(issueId));
+  }
+  ref.invalidate(dashboardSummaryProvider);
+  ref.invalidate(dashboardCategoryStatsProvider);
+  ref.invalidate(dashboardTrendProvider);
+  ref.invalidate(dueSoonIssuesProvider);
+  ref.invalidate(reportRecapProvider);
+  ref.invalidate(activitiesListProvider);
+}
 
 // Master Data Providers
 final categoriesProvider = FutureProvider.autoDispose<List<ProblemCategory>>((ref) async {

@@ -54,9 +54,12 @@ class KendalaRepository {
     String? prioritas,
     int? categoryId,
     dynamic assignedTo, // int atau "me"
+    String? from,
+    String? to,
+    bool? isArchived,
     bool? isOverdue,
     int page = 1,
-    int limit = 10,
+    int limit = 20,
   }) async {
     final queryParams = <String, dynamic>{
       'page': page,
@@ -69,6 +72,9 @@ class KendalaRepository {
     if (assignedTo != null && assignedTo.toString().isNotEmpty) {
       queryParams['assigned_to'] = assignedTo.toString();
     }
+    if (from != null && from.isNotEmpty) queryParams['from'] = from;
+    if (to != null && to.isNotEmpty) queryParams['to'] = to;
+    if (isArchived != null) queryParams['is_archived'] = isArchived;
     if (isOverdue != null) queryParams['is_overdue'] = isOverdue;
 
     final response = await apiClient.dio.get(
@@ -80,8 +86,17 @@ class KendalaRepository {
     final itemsList = (data['items'] as List?) ?? const [];
     final items = itemsList.map((e) => OrderIssue.fromJson(e as Map<String, dynamic>)).toList();
     final total = data['total'] as int? ?? items.length;
+    final currentPage = data['page'] as int? ?? page;
+    final currentLimit = data['limit'] as int? ?? limit;
+    final totalPages = data['total_pages'] as int? ?? 1;
 
-    return {'items': items, 'total': total};
+    return {
+      'items': items,
+      'total': total,
+      'page': currentPage,
+      'limit': currentLimit,
+      'total_pages': totalPages,
+    };
   }
 
   // Issues: Detail
@@ -117,12 +132,13 @@ class KendalaRepository {
   }
 
   // Issues: Update
-  Future<void> updateIssue({
+  Future<OrderIssue> updateIssue({
     required int id,
     required String judul,
     required String deskripsi,
     required String prioritas,
     int? assignedTo,
+    DateTime? tenggatAt,
   }) async {
     final payload = <String, dynamic>{
       'judul': judul,
@@ -132,8 +148,26 @@ class KendalaRepository {
     if (assignedTo != null && assignedTo > 0) {
       payload['assigned_to'] = assignedTo;
     }
+    if (tenggatAt != null) {
+      payload['tenggat_at'] = tenggatAt.toUtc().toIso8601String();
+    }
 
-    await apiClient.dio.put('/issues/$id', data: payload);
+    final response = await apiClient.dio.put('/issues/$id', data: payload);
+    final data = response.data['data'] as Map<String, dynamic>;
+    return OrderIssue.fromJson(data);
+  }
+
+  // Issues: Archive / Unarchive (Admin)
+  Future<void> archiveIssue(int id, {bool isArchived = true}) async {
+    await apiClient.dio.patch(
+      '/issues/$id/archive',
+      data: {'is_archived': isArchived},
+    );
+  }
+
+  // Issues: Permanent Delete (Admin, status 'baru' only)
+  Future<void> deleteIssue(int id) async {
+    await apiClient.dio.delete('/issues/$id');
   }
 
   // Issues: Transitions History

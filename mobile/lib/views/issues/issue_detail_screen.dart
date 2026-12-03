@@ -8,21 +8,261 @@ import '../../core/utils/error_mapper.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 import '../widgets/badges.dart';
+import '../widgets/design_system.dart';
 import '../widgets/error_view.dart';
+import '../widgets/issue_actions_helper.dart';
 import '../widgets/reassign_modal.dart';
 import '../widgets/status_transition_modal.dart';
 import '../widgets/whatsapp_preview_sheet.dart';
 
-class IssueDetailScreen extends ConsumerStatefulWidget {
+class IssueDetailScreen extends ConsumerWidget {
   final int issueId;
 
   const IssueDetailScreen({super.key, required this.issueId});
 
   @override
-  ConsumerState<IssueDetailScreen> createState() => _IssueDetailScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      backgroundColor: AppColors.getBackgroundColor(context),
+      appBar: AppBar(
+        title: const Text('Detail Kendala'),
+        actions: [
+          _IssueDetailAppBarActions(issueId: issueId),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: IssueDetailPane(issueId: issueId, isEmbedded: false),
+    );
+  }
 }
 
-class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
+class _IssueDetailAppBarActions extends ConsumerWidget {
+  final int issueId;
+
+  const _IssueDetailAppBarActions({required this.issueId});
+
+  void _openTransitionModal(BuildContext context, WidgetRef ref, OrderIssue issue) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => StatusTransitionModal(
+        currentStatus: issue.status,
+        onSubmit: (nextStatus, tindakan, penyelesaian) async {
+          final repo = ref.read(repositoryProvider);
+          try {
+            await repo.transitionStatus(
+              id: issue.id,
+              statusBaru: nextStatus,
+              catatanTindakan: tindakan,
+              catatanPenyelesaian: penyelesaian,
+            );
+            invalidateAfterIssueMutation(ref, issueId);
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Status berhasil diubah menjadi: $nextStatus'),
+                  backgroundColor: AppColors.statusResolved,
+                ),
+              );
+            }
+          } catch (err) {
+            final msg = ErrorMapper.getMessage(err);
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(msg),
+                  backgroundColor: AppColors.statusRejected,
+                ),
+              );
+            }
+          }
+        },
+      ),
+    );
+  }
+
+  void _openReassignModal(BuildContext context, WidgetRef ref, OrderIssue issue) {
+    ReassignModal.show(
+      context,
+      issue: issue,
+      onSuccess: () {
+        invalidateAfterIssueMutation(ref, issueId);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Kendala berhasil dialihkan ke petugas lain'),
+            backgroundColor: AppColors.statusResolved,
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final issueAsync = ref.watch(issueDetailProvider(issueId));
+    final authState = ref.watch(authProvider);
+    final currentUser = authState.user;
+    final isAdmin = currentUser?.role == 'admin';
+
+    return issueAsync.when(
+      data: (issue) {
+        final isAssignedToMe = currentUser != null && issue.assignedTo == currentUser.id;
+        final canModify = isAdmin || isAssignedToMe;
+        final isDone = issue.status == 'selesai' || issue.status == 'ditolak';
+
+        final isNarrow = MediaQuery.of(context).size.width < 360;
+        final isBaru = issue.status == 'baru';
+
+        final moreMenu = PopupMenuButton<String>(
+          icon: const Icon(Icons.more_vert_rounded),
+          tooltip: 'Menu Lainnya',
+          onSelected: (val) {
+            if (val == 'share') WhatsAppPreviewSheet.show(context, singleIssue: issue);
+            if (val == 'reassign') _openReassignModal(context, ref, issue);
+            if (val == 'edit') IssueEditModal.show(context, issue: issue);
+            if (val == 'archive') IssueActionDialogs.confirmArchive(context, ref, issue);
+            if (val == 'delete') {
+              IssueActionDialogs.confirmDelete(
+                context,
+                ref,
+                issue,
+                onSuccess: () {
+                  if (context.mounted) Navigator.of(context).pop();
+                },
+              );
+            }
+          },
+          itemBuilder: (context) => [
+            if (isNarrow)
+              const PopupMenuItem(
+                value: 'share',
+                child: Row(
+                  children: [
+                    Icon(Icons.share_rounded, size: 18, color: Color(0xFF1EBE5D)),
+                    SizedBox(width: 8),
+                    Text('Kirim ke WA'),
+                  ],
+                ),
+              ),
+            if (isNarrow && isAdmin && !isDone)
+              const PopupMenuItem(
+                value: 'reassign',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_add_alt_1_rounded, size: 18, color: AppColors.primary),
+                    SizedBox(width: 8),
+                    Text('Alihkan Petugas'),
+                  ],
+                ),
+              ),
+            if (!isDone && canModify)
+              const PopupMenuItem(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(Icons.edit_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Edit Kendala'),
+                  ],
+                ),
+              ),
+            if (isAdmin)
+              PopupMenuItem(
+                value: 'archive',
+                child: Row(
+                  children: [
+                    Icon(
+                      issue.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(issue.isArchived ? 'Pulihkan dari Arsip' : 'Arsipkan'),
+                  ],
+                ),
+              ),
+            if (isAdmin && isBaru)
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.statusRejected),
+                    SizedBox(width: 8),
+                    Text('Hapus Permanen', style: TextStyle(color: AppColors.statusRejected)),
+                  ],
+                ),
+              ),
+          ],
+        );
+
+        if (isNarrow) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!isDone && canModify)
+                IconButton(
+                  icon: const Icon(Icons.swap_horiz_rounded, color: AppColors.primary),
+                  tooltip: 'Ubah Status',
+                  onPressed: () => _openTransitionModal(context, ref, issue),
+                ),
+              moreMenu,
+            ],
+          );
+        }
+
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Tombol WhatsApp
+            IconButton(
+              icon: const Icon(Icons.share_rounded, color: Color(0xFF1EBE5D)),
+              tooltip: 'Bagikan ke WhatsApp',
+              onPressed: () => WhatsAppPreviewSheet.show(
+                context,
+                singleIssue: issue,
+              ),
+            ),
+            // Tombol Pindahkan ke Petugas Lain (Khusus Admin)
+            if (isAdmin && !isDone)
+              IconButton(
+                icon: const Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary),
+                tooltip: 'Pindahkan ke Petugas Lain',
+                onPressed: () => _openReassignModal(context, ref, issue),
+              ),
+            // Tombol Ubah Status
+            if (!isDone && canModify)
+              TextButton.icon(
+                icon: const Icon(Icons.swap_horiz_rounded, size: 20, color: AppColors.primary),
+                label: const Text('Ubah Status', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                onPressed: () => _openTransitionModal(context, ref, issue),
+              ),
+            if (canModify || isAdmin) moreMenu,
+          ],
+        );
+      },
+      loading: () => const SizedBox(),
+      error: (_, _) => const SizedBox(),
+    );
+  }
+}
+
+class IssueDetailPane extends ConsumerStatefulWidget {
+  final int issueId;
+  final bool isEmbedded;
+  final VoidCallback? onClose;
+
+  const IssueDetailPane({
+    super.key,
+    required this.issueId,
+    this.isEmbedded = false,
+    this.onClose,
+  });
+
+  @override
+  ConsumerState<IssueDetailPane> createState() => _IssueDetailPaneState();
+}
+
+class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
   final _commentController = TextEditingController();
   bool _isSendingComment = false;
 
@@ -48,10 +288,7 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
               catatanTindakan: tindakan,
               catatanPenyelesaian: penyelesaian,
             );
-            ref.invalidate(issueDetailProvider(widget.issueId));
-            ref.invalidate(issueTransitionsProvider(widget.issueId));
-            ref.invalidate(issueCommentsProvider(widget.issueId));
-            ref.invalidate(issuesListProvider);
+            invalidateAfterIssueMutation(ref, widget.issueId);
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -81,9 +318,7 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
       context,
       issue: issue,
       onSuccess: () {
-        ref.invalidate(issueDetailProvider(widget.issueId));
-        ref.invalidate(issueCommentsProvider(widget.issueId));
-        ref.invalidate(issuesListProvider);
+        invalidateAfterIssueMutation(ref, widget.issueId);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Kendala berhasil dialihkan ke petugas lain'),
@@ -103,7 +338,7 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
       final repo = ref.read(repositoryProvider);
       await repo.addComment(widget.issueId, text);
       _commentController.clear();
-      ref.invalidate(issueCommentsProvider(widget.issueId));
+      invalidateAfterIssueMutation(ref, widget.issueId);
       if (mounted) {
         FocusScope.of(context).unfocus();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -138,388 +373,440 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
     final authState = ref.watch(authProvider);
     final currentUser = authState.user;
     final isAdmin = currentUser?.role == 'admin';
-
     final isDark = AppColors.isDark(context);
 
-    return Scaffold(
-      backgroundColor: AppColors.getBackgroundColor(context),
-      appBar: AppBar(
-        title: const Text('Detail Kendala'),
-        actions: [
-          issueAsync.when(
-            data: (issue) {
-              final isAssignedToMe = currentUser != null && issue.assignedTo == currentUser.id;
-              final canModify = isAdmin || isAssignedToMe;
-              final isDone = issue.status == 'selesai' || issue.status == 'ditolak';
+    return issueAsync.when(
+      data: (issue) {
+        final isDone = issue.status == 'selesai' || issue.status == 'ditolak';
+        final isAssignedToMe = currentUser != null && issue.assignedTo == currentUser.id;
+        final canModify = isAdmin || isAssignedToMe;
 
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Tombol WhatsApp
-                  IconButton(
-                    icon: const Icon(Icons.share_rounded, color: Color(0xFF1EBE5D)),
-                    tooltip: 'Bagikan ke WhatsApp',
-                    onPressed: () => WhatsAppPreviewSheet.show(
-                      context,
-                      singleIssue: issue,
+        return Column(
+          children: [
+            // Embedded top bar jika ditampilkan di master-detail panel
+            if (widget.isEmbedded)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.getCardColor(context),
+                  border: Border(bottom: BorderSide(color: AppColors.getCardBorder(context))),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Detail ${issue.kodeKendala}',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.getTextMain(context),
+                        ),
+                      ),
                     ),
-                  ),
-                  // Tombol Pindahkan ke Petugas Lain (Khusus Admin)
-                  if (isAdmin && !isDone)
                     IconButton(
-                      icon: const Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary),
-                      tooltip: 'Pindahkan ke Petugas Lain',
-                      onPressed: () => _openReassignModal(issue),
+                      icon: const Icon(Icons.share_rounded, color: Color(0xFF1EBE5D), size: 20),
+                      tooltip: 'Bagikan ke WhatsApp',
+                      onPressed: () => WhatsAppPreviewSheet.show(context, singleIssue: issue),
                     ),
-                  // Tombol Ubah Status
-                  if (!isDone && canModify)
-                    TextButton.icon(
-                      icon: const Icon(Icons.swap_horiz_rounded, size: 20, color: AppColors.primary),
-                      label: const Text('Ubah Status', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
-                      onPressed: () => _openTransitionModal(issue),
-                    ),
-                ],
-              );
-            },
-            loading: () => const SizedBox(),
-            error: (_, _) => const SizedBox(),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: issueAsync.when(
-        data: (issue) {
-          final isDone = issue.status == 'selesai' || issue.status == 'ditolak';
-          final isAssignedToMe = currentUser != null && issue.assignedTo == currentUser.id;
-          final canModify = isAdmin || isAssignedToMe;
-
-          return Column(
-            children: [
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: () async {
-                    ref.invalidate(issueDetailProvider(widget.issueId));
-                    ref.invalidate(issueTransitionsProvider(widget.issueId));
-                    ref.invalidate(issueCommentsProvider(widget.issueId));
-                  },
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Banner Peringatan Hak Akses Petugas jika kendala bukan miliknya
-                        if (!canModify && !isDone) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: isDark ? const Color(0xFF78350F) : const Color(0xFFFDE68A)),
+                    if (isAdmin && !isDone)
+                      IconButton(
+                        icon: const Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary, size: 20),
+                        tooltip: 'Pindahkan ke Petugas Lain',
+                        onPressed: () => _openReassignModal(issue),
+                      ),
+                    if (!isDone && canModify)
+                      FilledButton.icon(
+                        icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                        label: const Text('Ubah Status', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          minimumSize: const Size(0, 36),
+                        ),
+                        onPressed: () => _openTransitionModal(issue),
+                      ),
+                    if (canModify || isAdmin)
+                      PopupMenuButton<String>(
+                        icon: const Icon(Icons.more_vert_rounded, size: 20),
+                        tooltip: 'Menu Aksi',
+                        onSelected: (val) {
+                          if (val == 'edit') IssueEditModal.show(context, issue: issue);
+                          if (val == 'archive') IssueActionDialogs.confirmArchive(context, ref, issue);
+                          if (val == 'delete') {
+                            IssueActionDialogs.confirmDelete(
+                              context,
+                              ref,
+                              issue,
+                              onSuccess: widget.onClose,
+                            );
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          if (!isDone && canModify)
+                            const PopupMenuItem(
+                              value: 'edit',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.edit_outlined, size: 18),
+                                  SizedBox(width: 8),
+                                  Text('Edit Kendala'),
+                                ],
+                              ),
                             ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.lock_outline_rounded, color: Color(0xFFF59E0B), size: 18),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    'Anda sedang melihat kendala petugas lain. Aksi ubah status dinonaktifkan.',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                          if (isAdmin)
+                            PopupMenuItem(
+                              value: 'archive',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    issue.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(issue.isArchived ? 'Pulihkan dari Arsip' : 'Arsipkan'),
+                                ],
+                              ),
+                            ),
+                          if (isAdmin && issue.status == 'baru')
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.statusRejected),
+                                  SizedBox(width: 8),
+                                  Text('Hapus Permanen', style: TextStyle(color: AppColors.statusRejected)),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    if (widget.onClose != null) ...[
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                        onPressed: widget.onClose,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(issueDetailProvider(widget.issueId));
+                  ref.invalidate(issueTransitionsProvider(widget.issueId));
+                  ref.invalidate(issueCommentsProvider(widget.issueId));
+                },
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Banner Peringatan Hak Akses Petugas jika kendala bukan miliknya
+                      if (!canModify && !isDone) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: isDark ? const Color(0xFF78350F) : const Color(0xFFFDE68A)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.lock_outline_rounded, color: Color(0xFFF59E0B), size: 18),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Anda sedang melihat kendala petugas lain. Aksi ubah status dinonaktifkan.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                        ],
-
-                        // Header Status & Judul
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: AppColors.getCardColor(context),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.getCardBorder(context)),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
                               ),
                             ],
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+
+                      // Header Status & Judul (Learnova LMS AppCard)
+                      AppCard(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
                                     issue.kodeKendala,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
                                       color: AppColors.primary,
                                     ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  StatusBadge(status: issue.status),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                issue.judul,
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.getTextMain(context),
-                                  letterSpacing: -0.3,
                                 ),
+                                const SizedBox(width: 8),
+                                StatusBadge(status: issue.status),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              issue.judul,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.getTextMain(context),
+                                letterSpacing: -0.3,
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                issue.deskripsi,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: AppColors.getTextMuted(context),
-                                  height: 1.5,
-                                ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              issue.deskripsi,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppColors.getTextMuted(context),
+                                height: 1.5,
                               ),
-                              const SizedBox(height: 16),
-                              Divider(color: AppColors.getCardBorder(context)),
-                              const SizedBox(height: 12),
+                            ),
+                            const SizedBox(height: 16),
+                            Divider(color: AppColors.getCardBorder(context)),
+                            const SizedBox(height: 12),
 
-                              // Badges Row
-                              Row(
-                                children: [
-                                  PriorityBadge(prioritas: issue.prioritas),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.fromHex(issue.categoryWarnaHex).withValues(alpha: isDark ? 0.22 : 0.12),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          IconUtil.getIcon(issue.categoryIkon),
-                                          size: 13,
-                                          color: AppColors.fromHex(issue.categoryWarnaHex),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
+                            // Badges Row
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                PriorityBadge(prioritas: issue.prioritas),
+                                Container(
+                                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width - 80),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.fromHex(issue.categoryWarnaHex).withValues(alpha: isDark ? 0.22 : 0.12),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        IconUtil.getIcon(issue.categoryIkon),
+                                        size: 13,
+                                        color: AppColors.fromHex(issue.categoryWarnaHex),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
                                           issue.categoryNama,
                                           style: TextStyle(
                                             color: AppColors.fromHex(issue.categoryWarnaHex),
                                             fontWeight: FontWeight.bold,
                                             fontSize: 11,
                                           ),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ],
-                          ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 16),
+                      ),
+                      const SizedBox(height: 14),
 
-                        // SLA & Assigned Petugas Card
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: AppColors.getCardColor(context),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.getCardBorder(context)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
+                      // SLA & Assigned Petugas Card
+                      AppCard(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
                                     'Pelaporan & Penugasan',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
                                       color: AppColors.getTextMain(context),
                                     ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  if (isAdmin && !isDone)
-                                    InkWell(
-                                      onTap: () => _openReassignModal(issue),
-                                      borderRadius: BorderRadius.circular(6),
-                                      child: const Padding(
-                                        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        child: Text(
-                                          'Pindahkan',
-                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              _buildDetailRow(
-                                Icons.person_outline_rounded,
-                                'Petugas Ditugaskan',
-                                issue.assignedNama,
-                              ),
-                              const SizedBox(height: 8),
-                              _buildDetailRow(
-                                Icons.account_circle_outlined,
-                                'Dilaporkan Oleh',
-                                issue.createdByNama,
-                              ),
-                              const SizedBox(height: 8),
-                              _buildDetailRow(
-                                Icons.schedule_rounded,
-                                'Waktu Pelaporan',
-                                DateUtil.formatFull(issue.createdAt),
-                              ),
-                              const SizedBox(height: 8),
-                              _buildDetailRow(
-                                Icons.alarm_rounded,
-                                'Tenggat SLA',
-                                DateUtil.formatFull(issue.tenggatAt),
-                                trailing: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: issue.isOverdue
-                                        ? AppColors.statusRejected.withValues(alpha: 0.15)
-                                        : AppColors.accentTeal.withValues(alpha: 0.15),
+                                ),
+                                if (isAdmin && !isDone)
+                                  InkWell(
+                                    onTap: () => _openReassignModal(issue),
                                     borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    DateUtil.formatRelativeSLA(issue.tenggatAt, isCompleted: isDone),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: issue.isOverdue ? AppColors.statusRejected : AppColors.accentTeal,
+                                    child: const Padding(
+                                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      child: Text(
+                                        'Pindahkan',
+                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                      ),
                                     ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            _buildDetailRow(
+                              Icons.person_outline_rounded,
+                              'Petugas Ditugaskan',
+                              issue.assignedNama,
+                            ),
+                            const SizedBox(height: 10),
+                            _buildDetailRow(
+                              Icons.account_circle_outlined,
+                              'Dilaporkan Oleh',
+                              issue.createdByNama,
+                            ),
+                            const SizedBox(height: 10),
+                            _buildDetailRow(
+                              Icons.schedule_rounded,
+                              'Waktu Pelaporan',
+                              DateUtil.formatFull(issue.createdAt),
+                            ),
+                            const SizedBox(height: 10),
+                            _buildDetailRow(
+                              Icons.alarm_rounded,
+                              'Tenggat SLA',
+                              DateUtil.formatFull(issue.tenggatAt),
+                              trailing: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: issue.isOverdue
+                                      ? AppColors.statusRejected.withValues(alpha: 0.15)
+                                      : AppColors.accentTeal.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  DateUtil.formatRelativeSLA(issue.tenggatAt, isCompleted: isDone),
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: issue.isOverdue ? AppColors.statusRejected : AppColors.accentTeal,
                                   ),
                                 ),
                               ),
-                              if (issue.resolvedAt != null) ...[
-                                const SizedBox(height: 8),
-                                _buildDetailRow(
-                                  Icons.check_circle_outline_rounded,
-                                  'Waktu Selesai',
-                                  DateUtil.formatFull(issue.resolvedAt),
-                                ),
-                              ],
+                            ),
+                            if (issue.resolvedAt != null) ...[
+                              const SizedBox(height: 10),
+                              _buildDetailRow(
+                                Icons.check_circle_outline_rounded,
+                                'Waktu Selesai',
+                                DateUtil.formatFull(issue.resolvedAt),
+                              ),
                             ],
-                          ),
+                          ],
                         ),
-                        const SizedBox(height: 16),
+                      ),
+                      const SizedBox(height: 14),
 
-                        // Catatan Penyelesaian (Jika ada)
-                        if (issue.catatanPenyelesaian != null && issue.catatanPenyelesaian!.isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : AppColors.statusResolvedBg,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.statusResolved.withValues(alpha: isDark ? 0.4 : 0.3)),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Row(
-                                  children: [
-                                    Icon(Icons.assignment_turned_in_rounded, size: 18, color: AppColors.statusResolved),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'Catatan Penyelesaian Akhir',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                        color: AppColors.statusResolved,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  issue.catatanPenyelesaian!,
-                                  style: TextStyle(fontSize: 13, color: AppColors.getTextMain(context), height: 1.4),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-
-                        // Pesanan Terkait Card
+                      // Catatan Penyelesaian (Jika ada)
+                      if (issue.catatanPenyelesaian != null && issue.catatanPenyelesaian!.isNotEmpty) ...[
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: AppColors.getCardColor(context),
+                            color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : AppColors.statusResolvedBg,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.getCardBorder(context)),
+                            border: Border.all(color: AppColors.statusResolved.withValues(alpha: isDark ? 0.4 : 0.3)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Informasi Pesanan Terkait',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: AppColors.getTextMain(context),
-                                ),
+                              const Row(
+                                children: [
+                                  Icon(Icons.assignment_turned_in_rounded, size: 18, color: AppColors.statusResolved),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Catatan Penyelesaian Akhir',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      color: AppColors.statusResolved,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 12),
-                              _buildDetailRow(Icons.receipt_rounded, 'Nomor Pesanan', issue.kodePesanan),
                               const SizedBox(height: 8),
-                              _buildDetailRow(Icons.badge_outlined, 'Nama Pelanggan', issue.namaPelanggan),
-                              if (issue.produkPesanan != null && issue.produkPesanan!.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                _buildDetailRow(Icons.inventory_2_outlined, 'Produk', issue.produkPesanan!),
-                              ],
+                              Text(
+                                issue.catatanPenyelesaian!,
+                                style: TextStyle(fontSize: 13, color: AppColors.getTextMain(context), height: 1.4),
+                              ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 24),
-
-                        // Riwayat & Diskusi (Gabungan Transisi Status & Komentar)
-                        Text(
-                          'Riwayat & Diskusi Tim',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                            color: AppColors.getTextMain(context),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-
-                        _buildCombinedTimeline(transitionsAsync, commentsAsync),
-
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 14),
                       ],
-                    ),
+
+                      // Pesanan Terkait Card
+                      AppCard(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Informasi Pesanan Terkait',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: AppColors.getTextMain(context),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            _buildDetailRow(Icons.receipt_rounded, 'Nomor Pesanan', issue.kodePesanan),
+                            const SizedBox(height: 10),
+                            _buildDetailRow(Icons.badge_outlined, 'Nama Pelanggan', issue.namaPelanggan),
+                            if (issue.produkPesanan != null && issue.produkPesanan!.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              _buildDetailRow(Icons.inventory_2_outlined, 'Produk', issue.produkPesanan!),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Riwayat & Diskusi (Gabungan Transisi Status & Komentar)
+                      Text(
+                        'Riwayat & Diskusi Tim',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: AppColors.getTextMain(context),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      _buildCombinedTimeline(transitionsAsync, commentsAsync),
+
+                      const SizedBox(height: 24),
+                    ],
                   ),
                 ),
               ),
+            ),
 
-              // Sticky Bottom Comment Bar (Kolom Tulis Komentar)
-              _buildBottomCommentBar(),
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => ErrorView.fromException(
-          error: err,
-          onRetry: () => ref.invalidate(issueDetailProvider(widget.issueId)),
-          onHome: () => context.go('/issues'),
-        ),
+            // Sticky Bottom Comment Bar (Kolom Tulis Komentar)
+            _buildBottomCommentBar(),
+          ],
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, _) => ErrorView.fromException(
+        error: err,
+        onRetry: () => ref.invalidate(issueDetailProvider(widget.issueId)),
+        onHome: () => context.go('/issues'),
       ),
     );
   }
@@ -571,13 +858,8 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
     items.sort((a, b) => a.time.compareTo(b.time));
 
     if (items.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.getCardColor(context),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.getCardBorder(context)),
-        ),
+      return AppCard(
+        padding: const EdgeInsets.all(20),
         child: Center(
           child: Text('Belum ada riwayat aktivitas atau komentar.', style: TextStyle(color: AppColors.getTextMuted(context))),
         ),
@@ -602,7 +884,7 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
                   Container(
                     width: 2,
                     height: 52,
-                    color: isDark ? const Color(0xFF334155) : Colors.grey.shade300,
+                    color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
                   ),
               ],
             ),
@@ -623,8 +905,8 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
     switch (item.type) {
       case _TimelineItemType.transition:
         return Container(
-          width: 16,
-          height: 16,
+          width: 18,
+          height: 18,
           decoration: BoxDecoration(
             color: AppColors.getStatusColor(item.statusBaru ?? ''),
             shape: BoxShape.circle,
@@ -639,10 +921,10 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
         );
       case _TimelineItemType.systemComment:
         return Container(
-          width: 16,
-          height: 16,
+          width: 18,
+          height: 18,
           decoration: BoxDecoration(
-            color: const Color(0xFF6366F1),
+            color: const Color(0xFF6C5CE7),
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.getCardColor(context), width: 2),
           ),
@@ -650,14 +932,14 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
         );
       case _TimelineItemType.userComment:
         return Container(
-          width: 16,
-          height: 16,
+          width: 18,
+          height: 18,
           decoration: BoxDecoration(
             color: AppColors.primary,
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.getCardColor(context), width: 2),
           ),
-          child: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 9),
+          child: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 10),
         );
     }
   }
@@ -734,10 +1016,14 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  item.author,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
+                Expanded(
+                  child: Text(
+                    item.author,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   DateUtil.formatShort(item.rawTimeStr),
                   style: TextStyle(fontSize: 10, color: AppColors.getTextMuted(context)),
@@ -754,13 +1040,14 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
       );
     }
 
-    // Status transition
+    // Status transition (Learnova "Recent Classes" style)
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.getCardColor(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.getCardBorder(context)),
+        boxShadow: AppColors.cardShadow(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -768,7 +1055,8 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              StatusBadge(status: item.statusBaru ?? '', fontSize: 10),
+              Flexible(child: StatusBadge(status: item.statusBaru ?? '', fontSize: 10)),
+              const SizedBox(width: 8),
               Text(
                 DateUtil.formatShort(item.rawTimeStr),
                 style: TextStyle(fontSize: 11, color: AppColors.getTextMuted(context)),
@@ -808,7 +1096,7 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
         border: Border(top: BorderSide(color: AppColors.getCardBorder(context))),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
             blurRadius: 10,
             offset: const Offset(0, -3),
           ),
@@ -879,8 +1167,16 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: TextStyle(fontSize: 11, color: AppColors.getTextMuted(context))),
-              Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.getTextMain(context))),
+              Text(
+                label,
+                style: TextStyle(fontSize: 11, color: AppColors.getTextMuted(context)),
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                value,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.getTextMain(context)),
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),

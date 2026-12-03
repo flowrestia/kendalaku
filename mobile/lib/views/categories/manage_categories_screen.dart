@@ -5,6 +5,7 @@ import '../../core/utils/error_mapper.dart';
 import '../../core/utils/icon_util.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
+import '../widgets/design_system.dart';
 import '../widgets/error_view.dart';
 
 class ManageCategoriesScreen extends ConsumerStatefulWidget {
@@ -184,6 +185,8 @@ class _ManageCategoriesScreenState extends ConsumerState<ManageCategoriesScreen>
                         }
 
                         ref.invalidate(categoriesProvider);
+                  ref.invalidate(dashboardCategoryStatsProvider);
+                        ref.invalidate(dashboardCategoryStatsProvider);
                         if (context.mounted) {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -237,6 +240,7 @@ class _ManageCategoriesScreenState extends ConsumerState<ManageCategoriesScreen>
                 try {
                   await repo.deleteCategory(category.id);
                   ref.invalidate(categoriesProvider);
+                  ref.invalidate(dashboardCategoryStatsProvider);
                   if (context.mounted) {
                     Navigator.pop(context);
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -314,58 +318,65 @@ class _ManageCategoriesScreenState extends ConsumerState<ManageCategoriesScreen>
               final color = AppColors.fromHex(c.warnaHex);
               final icon = IconUtil.getIcon(c.ikon);
 
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  color: AppColors.getCardColor(context),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.getCardBorder(context)),
-                ),
-                child: ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: isDark ? 0.2 : 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(icon, color: color, size: 22),
-                  ),
-                  title: Row(
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: AppCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(
                     children: [
-                      Text(
-                        c.nama,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: AppColors.getTextMain(context),
+                      PastelIconBox(
+                        icon: icon,
+                        color: color,
+                        size: 44,
+                        iconSize: 22,
+                        radius: 12,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    c.nama,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      color: AppColors.getTextMain(context),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                if (!c.aktif)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? const Color(0xFF334155) : Colors.grey.shade200,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      'NONAKTIF',
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark ? Colors.white70 : Colors.grey,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'SLA: ${c.tenggatJam} Jam • Warna: ${c.warnaHex}',
+                              style: TextStyle(fontSize: 12, color: AppColors.getTextMuted(context)),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      if (!c.aktif)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF334155) : Colors.grey.shade200,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'NONAKTIF',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: isDark ? Colors.white70 : Colors.grey,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  subtitle: Text(
-                    'SLA: ${c.tenggatJam} Jam • Warna: ${c.warnaHex}',
-                    style: TextStyle(color: AppColors.getTextMuted(context)),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
                         tooltip: 'Ubah',

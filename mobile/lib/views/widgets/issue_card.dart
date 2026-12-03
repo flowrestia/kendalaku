@@ -14,9 +14,14 @@ class IssueCard extends StatefulWidget {
   final bool isSelected;
   final ValueChanged<bool?>? onToggleSelect;
   final bool canModify;
+  final bool isAdmin;
   final VoidCallback? onOpenTransitionModal;
+  final VoidCallback? onEdit;
+  final VoidCallback? onArchive;
+  final VoidCallback? onDelete;
   final VoidCallback? onViewOrder;
   final VoidCallback? onShareWhatsApp;
+  final bool isMasterDetailActive;
 
   const IssueCard({
     super.key,
@@ -27,9 +32,14 @@ class IssueCard extends StatefulWidget {
     this.isSelected = false,
     this.onToggleSelect,
     this.canModify = true,
+    this.isAdmin = false,
     this.onOpenTransitionModal,
+    this.onEdit,
+    this.onArchive,
+    this.onDelete,
     this.onViewOrder,
     this.onShareWhatsApp,
+    this.isMasterDetailActive = false,
   });
 
   @override
@@ -47,8 +57,11 @@ class _IssueCardState extends State<IssueCard> {
       defaultTargetPlatform == TargetPlatform.linux;
 
   List<PopupMenuEntry<String>> _buildMenuItems(BuildContext context) {
+    final isDone = widget.issue.status == 'selesai' || widget.issue.status == 'ditolak';
+    final isBaru = widget.issue.status == 'baru';
+
     return [
-      if (widget.canModify)
+      if (widget.canModify && !isDone)
         const PopupMenuItem<String>(
           value: 'ubah_status',
           child: Row(
@@ -56,6 +69,17 @@ class _IssueCardState extends State<IssueCard> {
               Icon(Icons.swap_horiz_rounded, size: 18),
               SizedBox(width: 8),
               Text('Ubah status'),
+            ],
+          ),
+        ),
+      if (widget.canModify && !isDone && widget.onEdit != null)
+        const PopupMenuItem<String>(
+          value: 'edit_kendala',
+          child: Row(
+            children: [
+              Icon(Icons.edit_outlined, size: 18),
+              SizedBox(width: 8),
+              Text('Edit kendala'),
             ],
           ),
         ),
@@ -89,6 +113,31 @@ class _IssueCardState extends State<IssueCard> {
           ],
         ),
       ),
+      if (widget.isAdmin && widget.onArchive != null)
+        PopupMenuItem<String>(
+          value: 'arsip',
+          child: Row(
+            children: [
+              Icon(
+                widget.issue.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Text(widget.issue.isArchived ? 'Pulihkan dari arsip' : 'Arsipkan'),
+            ],
+          ),
+        ),
+      if (widget.isAdmin && isBaru && widget.onDelete != null)
+        const PopupMenuItem<String>(
+          value: 'hapus',
+          child: Row(
+            children: [
+              Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.statusRejected),
+              SizedBox(width: 8),
+              Text('Hapus permanen', style: TextStyle(color: AppColors.statusRejected)),
+            ],
+          ),
+        ),
     ];
   }
 
@@ -96,6 +145,9 @@ class _IssueCardState extends State<IssueCard> {
     switch (value) {
       case 'ubah_status':
         widget.onOpenTransitionModal?.call();
+        break;
+      case 'edit_kendala':
+        widget.onEdit?.call();
         break;
       case 'pilih':
         widget.onToggleSelect?.call(true);
@@ -105,6 +157,12 @@ class _IssueCardState extends State<IssueCard> {
         break;
       case 'whatsapp':
         widget.onShareWhatsApp?.call();
+        break;
+      case 'arsip':
+        widget.onArchive?.call();
+        break;
+      case 'hapus':
+        widget.onDelete?.call();
         break;
     }
   }
@@ -167,25 +225,18 @@ class _IssueCardState extends State<IssueCard> {
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
-            color: AppColors.getCardColor(context),
+            color: widget.isMasterDetailActive
+                ? (AppColors.isDark(context) ? AppColors.primary.withValues(alpha: 0.15) : const Color(0xFFEEECFB))
+                : AppColors.getCardColor(context),
             borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
-              ),
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.04),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
+            boxShadow: AppColors.cardShadow(context),
             border: Border.all(
-              color: widget.issue.isOverdue
-                  ? AppColors.statusRejected.withValues(alpha: 0.5)
-                  : AppColors.getCardBorder(context).withValues(alpha: 0.8),
-              width: widget.issue.isOverdue ? 1.5 : 1,
+              color: widget.isMasterDetailActive
+                  ? AppColors.primary
+                  : (widget.issue.isOverdue
+                      ? AppColors.statusRejected.withValues(alpha: 0.5)
+                      : AppColors.getCardBorder(context).withValues(alpha: 0.8)),
+              width: widget.isMasterDetailActive ? 1.5 : (widget.issue.isOverdue ? 1.5 : 1),
             ),
           ),
           child: ClipRRect(
@@ -220,34 +271,40 @@ class _IssueCardState extends State<IssueCard> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Row(
-                                  children: [
-                                    if (showCheckbox) ...[
-                                      SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                        child: Checkbox(
-                                          value: widget.isSelectionMode ? widget.isSelected : false,
-                                          activeColor: AppColors.primary,
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                          onChanged: (val) {
-                                            widget.onToggleSelect?.call(val ?? false);
-                                          },
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      if (showCheckbox) ...[
+                                        SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: Checkbox(
+                                            value: widget.isSelectionMode ? widget.isSelected : false,
+                                            activeColor: AppColors.primary,
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                            onChanged: (val) {
+                                              widget.onToggleSelect?.call(val ?? false);
+                                            },
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                      ],
+                                      Flexible(
+                                        child: Text(
+                                          widget.issue.kodeKendala,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                            color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
+                                            letterSpacing: 0.3,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
                                     ],
-                                    Text(
-                                      widget.issue.kodeKendala,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 13,
-                                        color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
-                                        letterSpacing: 0.3,
-                                      ),
-                                    ),
-                                  ],
+                                  ),
                                 ),
+                                const SizedBox(width: 8),
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -291,6 +348,7 @@ class _IssueCardState extends State<IssueCard> {
                               runSpacing: 4,
                               children: [
                                 Container(
+                                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width - 80),
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: AppColors.fromHex(widget.issue.categoryWarnaHex).withValues(alpha: 0.15),
@@ -305,18 +363,22 @@ class _IssueCardState extends State<IssueCard> {
                                         color: AppColors.fromHex(widget.issue.categoryWarnaHex),
                                       ),
                                       const SizedBox(width: 4),
-                                      Text(
-                                        widget.issue.categoryNama,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.fromHex(widget.issue.categoryWarnaHex),
+                                      Flexible(
+                                        child: Text(
+                                          widget.issue.categoryNama,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.fromHex(widget.issue.categoryWarnaHex),
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
                                 Container(
+                                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width - 80),
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
                                     color: AppColors.isDark(context) ? AppColors.surfaceDark : Colors.grey.shade100,
@@ -330,6 +392,7 @@ class _IssueCardState extends State<IssueCard> {
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.getTextMuted(context),
                                     ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],

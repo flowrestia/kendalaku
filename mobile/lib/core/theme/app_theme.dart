@@ -14,45 +14,68 @@ class AppTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
         primary: AppColors.primary,
-        secondary: AppColors.accentTeal,
-        tertiary: AppColors.accentAmber,
+        secondary: AppColors.pastelPink,
+        tertiary: AppColors.pastelOrange,
         surface: AppColors.surfaceLight,
         error: AppColors.statusRejected,
       ),
       textTheme: baseTextTheme.copyWith(
         displayLarge: baseTextTheme.displayLarge?.copyWith(
-          fontSize: 28,
+          fontSize: 26,
           fontWeight: FontWeight.bold,
           color: AppColors.textMain,
+          letterSpacing: -0.5,
+        ),
+        headlineMedium: baseTextTheme.headlineMedium?.copyWith(
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+          color: AppColors.textMain,
+          letterSpacing: -0.4,
         ),
         titleLarge: baseTextTheme.titleLarge?.copyWith(
-          fontSize: 20,
+          fontSize: 18,
           fontWeight: FontWeight.w700,
           color: AppColors.textMain,
+          letterSpacing: -0.2,
         ),
         titleMedium: baseTextTheme.titleMedium?.copyWith(
-          fontSize: 16,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
           color: AppColors.textMain,
         ),
-        bodyMedium: baseTextTheme.bodyMedium?.copyWith(
+        titleSmall: baseTextTheme.titleSmall?.copyWith(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textMuted,
+        ),
+        bodyLarge: baseTextTheme.bodyLarge?.copyWith(
           fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textMain,
+        ),
+        bodyMedium: baseTextTheme.bodyMedium?.copyWith(
+          fontSize: 13,
           color: AppColors.textMain,
         ),
         bodySmall: baseTextTheme.bodySmall?.copyWith(
           fontSize: 12,
           color: AppColors.textMuted,
         ),
+        labelLarge: baseTextTheme.labelLarge?.copyWith(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
         labelSmall: baseTextTheme.labelSmall?.copyWith(
           fontSize: 11,
           fontWeight: FontWeight.w600,
+          color: AppColors.textMuted,
         ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surfaceLight,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppColors.cardRadius),
           side: const BorderSide(color: AppColors.cardBorder, width: 1),
         ),
         margin: EdgeInsets.zero,
@@ -62,9 +85,10 @@ class AppTheme {
         elevation: 0,
         centerTitle: false,
         titleTextStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 18,
+          fontSize: 20,
           fontWeight: FontWeight.w700,
           color: AppColors.textMain,
+          letterSpacing: -0.3,
         ),
         iconTheme: const IconThemeData(color: AppColors.textMain),
       ),
@@ -73,23 +97,23 @@ class AppTheme {
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.cardBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.cardBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.statusRejected),
         ),
         hintStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 14,
+          fontSize: 13,
           color: AppColors.textMuted,
         ),
       ),
@@ -98,12 +122,26 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: GoogleFonts.plusJakartaSans(
-            fontSize: 14,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -124,33 +162,51 @@ class AppTheme {
         seedColor: AppColors.primaryLight,
         primary: AppColors.primaryLight,
         surface: AppColors.surfaceDark,
-        onSurface: Colors.white,
+        onSurface: AppColors.textMainDark,
       ),
       textTheme: baseTextTheme.copyWith(
         displayLarge: baseTextTheme.displayLarge?.copyWith(
-          color: Colors.white,
+          fontSize: 26,
           fontWeight: FontWeight.bold,
+          color: AppColors.textMainDark,
+          letterSpacing: -0.5,
+        ),
+        headlineMedium: baseTextTheme.headlineMedium?.copyWith(
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+          color: AppColors.textMainDark,
+          letterSpacing: -0.4,
         ),
         titleLarge: baseTextTheme.titleLarge?.copyWith(
-          color: Colors.white,
+          fontSize: 18,
           fontWeight: FontWeight.w700,
+          color: AppColors.textMainDark,
+          letterSpacing: -0.2,
         ),
         titleMedium: baseTextTheme.titleMedium?.copyWith(
-          color: Colors.white,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
+          color: AppColors.textMainDark,
+        ),
+        bodyLarge: baseTextTheme.bodyLarge?.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textMainDark,
         ),
         bodyMedium: baseTextTheme.bodyMedium?.copyWith(
-          color: Colors.white70,
+          fontSize: 13,
+          color: AppColors.textMainDark,
         ),
         bodySmall: baseTextTheme.bodySmall?.copyWith(
-          color: Colors.white54,
+          fontSize: 12,
+          color: AppColors.textMutedDark,
         ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surfaceDark,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppColors.cardRadius),
           side: const BorderSide(color: AppColors.cardBorderDark, width: 1),
         ),
         margin: EdgeInsets.zero,
@@ -160,35 +216,36 @@ class AppTheme {
         elevation: 0,
         centerTitle: false,
         titleTextStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 18,
+          fontSize: 20,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: AppColors.textMainDark,
+          letterSpacing: -0.3,
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: AppColors.textMainDark),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceDark,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.cardBorderDark),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.cardBorderDark),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primaryLight, width: 2),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primaryLight, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.statusRejected),
         ),
         hintStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 14,
-          color: Colors.white38,
+          fontSize: 13,
+          color: AppColors.textMutedDark,
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
@@ -200,10 +257,9 @@ class AppTheme {
         titleTextStyle: GoogleFonts.plusJakartaSans(
           fontSize: 18,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: AppColors.textMainDark,
         ),
       ),
     );
   }
 }
-
