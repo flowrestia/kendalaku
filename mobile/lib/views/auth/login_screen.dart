@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,16 +6,23 @@ import '../../core/theme/app_colors.dart';
 import '../../providers/app_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  final bool? showDemoAccountsOverride;
+
+  const LoginScreen({super.key, this.showDemoAccountsOverride});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _emailController = TextEditingController(text: 'admin@kendalaku.com');
-  final _passwordController = TextEditingController(text: 'password123');
+  static const bool _isDemoMode = bool.fromEnvironment('DEMO_MODE', defaultValue: false);
+
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+
+  bool get _shouldShowDemoAccounts =>
+      widget.showDemoAccountsOverride ?? (kDebugMode || _isDemoMode);
 
   @override
   void dispose() {
@@ -177,38 +185,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           : const Text('Masuk ke Dashboard', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  if (_shouldShowDemoAccounts) ...[
+                    const SizedBox(height: 28),
 
-                  // Demo Quick Switcher Chips
-                  const Divider(color: AppColors.cardBorder),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Akun Demo Cepat (Klik untuk Mengisi):',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      ActionChip(
-                        avatar: const Icon(Icons.admin_panel_settings, size: 14, color: AppColors.primary),
-                        label: const Text('Admin (Sonny)', style: TextStyle(fontSize: 11)),
-                        onPressed: () => _fillAccount('admin@kendalaku.com', 'Admin'),
-                      ),
-                      ActionChip(
-                        avatar: const Icon(Icons.support_agent_rounded, size: 14, color: AppColors.accentTeal),
-                        label: const Text('Petugas 1 (Rina)', style: TextStyle(fontSize: 11)),
-                        onPressed: () => _fillAccount('petugas1@kendalaku.com', 'Petugas'),
-                      ),
-                      ActionChip(
-                        avatar: const Icon(Icons.support_agent_rounded, size: 14, color: AppColors.accentTeal),
-                        label: const Text('Petugas 2 (Budi)', style: TextStyle(fontSize: 11)),
-                        onPressed: () => _fillAccount('petugas2@kendalaku.com', 'Petugas'),
-                      ),
-                    ],
-                  ),
+                    // Demo Quick Switcher Chips (Hanya Debug / DEMO_MODE=true)
+                    const Divider(color: AppColors.cardBorder),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Akun Demo Cepat (Klik untuk Mengisi):',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        ActionChip(
+                          avatar: const Icon(Icons.admin_panel_settings, size: 14, color: AppColors.primary),
+                          label: const Text('Admin (Sonny)', style: TextStyle(fontSize: 11)),
+                          onPressed: () => _fillAccount('admin@kendalaku.com', 'Admin'),
+                        ),
+                        ActionChip(
+                          avatar: const Icon(Icons.support_agent_rounded, size: 14, color: AppColors.accentTeal),
+                          label: const Text('Petugas 1 (Rina)', style: TextStyle(fontSize: 11)),
+                          onPressed: () => _fillAccount('petugas1@kendalaku.com', 'Petugas'),
+                        ),
+                        ActionChip(
+                          avatar: const Icon(Icons.support_agent_rounded, size: 14, color: AppColors.accentTeal),
+                          label: const Text('Petugas 2 (Budi)', style: TextStyle(fontSize: 11)),
+                          onPressed: () => _fillAccount('petugas2@kendalaku.com', 'Petugas'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

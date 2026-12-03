@@ -623,6 +623,19 @@ func (s *Service) GetReportRecap(from, to string) (*domain.ReportRecapResponse, 
 	}, nil
 }
 
+// SanitizeCSVCell mencegah CSV Formula Injection dengan menambahkan prefix apostrof jika sel diawali karakter berbahaya
+func SanitizeCSVCell(val string) string {
+	if val == "" {
+		return val
+	}
+	switch val[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return "'" + val
+	default:
+		return val
+	}
+}
+
 func (s *Service) ExportReportCSV(from, to string) (*bytes.Buffer, error) {
 	issues, err := s.repo.GetIssuesForReport(from, to)
 	if err != nil {
@@ -673,20 +686,20 @@ func (s *Service) ExportReportCSV(from, to string) (*bytes.Buffer, error) {
 		}
 
 		row := []string{
-			it.KodeKendala,
-			it.KodePesanan,
-			it.NamaPelanggan,
-			it.CategoryNama,
-			it.Judul,
-			it.Prioritas,
-			it.Status,
-			it.AssignedNama,
-			it.CreatedByNama,
-			it.TenggatAt.Format("2006-01-02 15:04:05"),
-			isOverdueStr,
-			it.CreatedAt.Format("2006-01-02 15:04:05"),
-			resolvedStr,
-			catatan,
+			SanitizeCSVCell(it.KodeKendala),
+			SanitizeCSVCell(it.KodePesanan),
+			SanitizeCSVCell(it.NamaPelanggan),
+			SanitizeCSVCell(it.CategoryNama),
+			SanitizeCSVCell(it.Judul),
+			SanitizeCSVCell(it.Prioritas),
+			SanitizeCSVCell(it.Status),
+			SanitizeCSVCell(it.AssignedNama),
+			SanitizeCSVCell(it.CreatedByNama),
+			SanitizeCSVCell(it.TenggatAt.Format("2006-01-02 15:04:05")),
+			SanitizeCSVCell(isOverdueStr),
+			SanitizeCSVCell(it.CreatedAt.Format("2006-01-02 15:04:05")),
+			SanitizeCSVCell(resolvedStr),
+			SanitizeCSVCell(catatan),
 		}
 		if err := writer.Write(row); err != nil {
 			return nil, err

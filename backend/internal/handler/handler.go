@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/flowrestia/kendalaku/backend/internal/domain"
 	"github.com/flowrestia/kendalaku/backend/internal/middleware"
@@ -606,6 +607,19 @@ func (h *Handler) GetReportRecap(c *gin.Context) {
 func (h *Handler) ExportReportCSV(c *gin.Context) {
 	from := c.Query("from")
 	to := c.Query("to")
+
+	if from != "" {
+		if _, err := time.Parse("2006-01-02", from); err != nil {
+			response.BadRequest(c, "Format parameter tanggal 'from' tidak valid, gunakan YYYY-MM-DD")
+			return
+		}
+	}
+	if to != "" {
+		if _, err := time.Parse("2006-01-02", to); err != nil {
+			response.BadRequest(c, "Format parameter tanggal 'to' tidak valid, gunakan YYYY-MM-DD")
+			return
+		}
+	}
 
 	buf, err := h.svc.ExportReportCSV(from, to)
 	if err != nil {

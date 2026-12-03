@@ -91,6 +91,19 @@ Service MySQL 8 dan backend container akan berjalan otomatis dengan database mig
 
 ---
 
+## 3B. Build Frontend Flutter (Mode Demo vs Rilis)
+
+Secara default pada build rilis (`--release`), kredensial demo dan chip **Akun Demo** disembunyikan. Untuk menyertakan chip Akun Demo pada build demo/staging, tambahkan flag `--dart-define=DEMO_MODE=true`:
+
+```bash
+cd mobile
+flutter build apk --release --dart-define=DEMO_MODE=true
+# atau untuk Web:
+flutter build web --release --dart-define=DEMO_MODE=true
+```
+
+---
+
 ## 4. Endpoints Utama API v1
 
 - **Auth**:

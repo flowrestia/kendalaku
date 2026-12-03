@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/icon_util.dart';
 import '../../providers/app_providers.dart';
@@ -16,6 +17,9 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
   String? _selectedPrioritas;
   int? _selectedCategory;
   bool? _isOverdue;
+  bool? _isArchived;
+  String? _fromDate;
+  String? _toDate;
 
   final List<String> _statuses = ['baru', 'sedang_diproses', 'menunggu_informasi', 'selesai', 'ditolak'];
   final List<String> _prioritasList = ['rendah', 'sedang', 'tinggi', 'kritis'];
@@ -28,6 +32,30 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
     _selectedPrioritas = filter.prioritas;
     _selectedCategory = filter.categoryId;
     _isOverdue = filter.isOverdue;
+    _isArchived = filter.isArchived;
+    _fromDate = filter.from;
+    _toDate = filter.to;
+  }
+
+  Future<void> _pickDateRange() async {
+    final now = DateTime.now();
+    final initialStart = _fromDate != null ? DateTime.tryParse(_fromDate!) : null;
+    final initialEnd = _toDate != null ? DateTime.tryParse(_toDate!) : null;
+
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 2),
+      lastDate: DateTime(now.year + 1),
+      initialDateRange: initialStart != null && initialEnd != null
+          ? DateTimeRange(start: initialStart, end: initialEnd)
+          : null,
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _fromDate = DateFormat('yyyy-MM-dd').format(picked.start);
+        _toDate = DateFormat('yyyy-MM-dd').format(picked.end);
+      });
+    }
   }
 
   @override
@@ -73,6 +101,9 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                       _selectedPrioritas = null;
                       _selectedCategory = null;
                       _isOverdue = null;
+                      _isArchived = null;
+                      _fromDate = null;
+                      _toDate = null;
                     });
                   },
                   child: const Text('Reset', style: TextStyle(color: AppColors.statusRejected)),
@@ -139,15 +170,19 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    const Icon(Icons.alarm_on_rounded, size: 18, color: AppColors.statusRejected),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Hanya yang Melewati Tenggat (Overdue)',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.getTextMain(context)),
-                    ),
-                  ],
+                Expanded(
+                  child: Row(
+                    children: [
+                      const Icon(Icons.alarm_on_rounded, size: 18, color: AppColors.statusRejected),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Hanya yang Melewati Tenggat (Overdue)',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.getTextMain(context)),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 Switch(
                   value: _isOverdue ?? false,
@@ -156,6 +191,67 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                     setState(() => _isOverdue = val ? true : null);
                   },
                 ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // Tampilkan Arsip Toggle Switch
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Icon(Icons.archive_outlined, size: 18, color: AppColors.getTextMuted(context)),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Tampilkan arsip',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.getTextMain(context)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _isArchived ?? false,
+                  activeThumbColor: AppColors.primary,
+                  onChanged: (val) {
+                    setState(() => _isArchived = val ? true : null);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Rentang Tanggal (from / to)
+            Text('Rentang Tanggal', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.getTextMuted(context))),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _pickDateRange,
+                    icon: const Icon(Icons.date_range_rounded, size: 18),
+                    label: Text(
+                      _fromDate != null && _toDate != null
+                          ? '$_fromDate s/d $_toDate'
+                          : 'Pilih Rentang Tanggal',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                if (_fromDate != null || _toDate != null) ...[
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Hapus rentang tanggal',
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: () => setState(() {
+                      _fromDate = null;
+                      _toDate = null;
+                    }),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 16),
@@ -199,10 +295,16 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                     prioritas: _selectedPrioritas,
                     categoryId: _selectedCategory,
                     isOverdue: _isOverdue,
+                    isArchived: _isArchived,
+                    from: _fromDate,
+                    to: _toDate,
                     clearStatus: _selectedStatus == null,
                     clearPrioritas: _selectedPrioritas == null,
                     clearCategory: _selectedCategory == null,
                     clearOverdue: _isOverdue == null,
+                    clearArchived: _isArchived == null,
+                    clearFrom: _fromDate == null,
+                    clearTo: _toDate == null,
                   ));
                   Navigator.pop(context);
                 },
