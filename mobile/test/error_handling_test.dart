@@ -521,7 +521,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text("Klik 'Pilih' untuk memilih beberapa kendala"), findsOneWidget);
+        expect(find.byTooltip("Klik 'Pilih' untuk memilih beberapa kendala"), findsOneWidget);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
