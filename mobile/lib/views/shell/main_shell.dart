@@ -66,7 +66,9 @@ class _MainShellState extends ConsumerState<MainShell> {
     } else {
       greeting = 'Selamat malam';
     }
-    return name != null && name.isNotEmpty ? '$greeting, $name 👋' : '$greeting 👋';
+    final trimmed = name?.trim() ?? '';
+    final firstName = trimmed.isNotEmpty ? trimmed.split(RegExp(r'\s+')).first : '';
+    return firstName.isNotEmpty ? '$greeting, $firstName 👋' : '$greeting 👋';
   }
 
   @override

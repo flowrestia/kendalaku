@@ -111,7 +111,7 @@ class _IssueDetailAppBarActions extends ConsumerWidget {
         final canModify = isAdmin || isAssignedToMe;
         final isDone = issue.status == 'selesai' || issue.status == 'ditolak';
 
-        final isNarrow = MediaQuery.of(context).size.width < 360;
+        final isNarrow = MediaQuery.of(context).size.width < 400;
         final isBaru = issue.status == 'baru';
 
         final moreMenu = PopupMenuButton<String>(

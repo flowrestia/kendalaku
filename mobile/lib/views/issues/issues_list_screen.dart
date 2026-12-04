@@ -222,7 +222,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
               ),
             )
           : null,
-      floatingActionButton: _isSelectionMode
+      floatingActionButton: (_isSelectionMode || isWide)
           ? null
           : FloatingActionButton.extended(
               backgroundColor: AppColors.primary,
@@ -460,7 +460,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                   _buildListControlBar(items, total),
                   Expanded(
                     child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 88),
                       itemCount: items.length + (items.length < total ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index >= items.length) {
@@ -683,7 +683,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                         _buildListControlBar(items, total),
                         Expanded(
                           child: ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                             itemCount: items.length + (items.length < total ? 1 : 0),
                             itemBuilder: (context, index) {
                               if (index >= items.length) {
@@ -956,12 +956,32 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
         defaultTargetPlatform == TargetPlatform.macOS ||
         defaultTargetPlatform == TargetPlatform.linux;
 
-    final hintText = isWebOrDesktop
+    final tooltipText = isWebOrDesktop
         ? "Klik 'Pilih' untuk memilih beberapa kendala"
         : "Tekan lama untuk mode pilih";
 
+    final pilihButton = Tooltip(
+      message: tooltipText,
+      child: TextButton.icon(
+        onPressed: () {
+          setState(() {
+            _isSelectionMode = true;
+          });
+        },
+        icon: const Icon(Icons.checklist_rounded, size: 16),
+        label: const Text('Pilih'),
+        style: TextButton.styleFrom(
+          foregroundColor: isDark ? AppColors.primaryLight : AppColors.primary,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          minimumSize: const Size(0, 32),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        ),
+      ),
+    );
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isNarrow = constraints.maxWidth < 460;
@@ -984,37 +1004,23 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    TextButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _isSelectionMode = true;
-                        });
-                      },
-                      icon: const Icon(Icons.checklist_rounded, size: 16),
-                      label: const Text('Pilih'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: isDark ? AppColors.primaryLight : AppColors.primary,
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        minimumSize: const Size(0, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                    ),
+                    pilihButton,
                   ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    hintText,
-                    textAlign: TextAlign.end,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
-                      fontStyle: FontStyle.italic,
+                if (!isWebOrDesktop)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      tooltipText,
+                      textAlign: TextAlign.end,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ),
-                ),
               ],
             );
           }
@@ -1063,22 +1069,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _isSelectionMode = true;
-                        });
-                      },
-                      icon: const Icon(Icons.checklist_rounded, size: 16),
-                      label: const Text('Pilih'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: isDark ? AppColors.primaryLight : AppColors.primary,
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        minimumSize: const Size(0, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                    ),
+                    pilihButton,
                   ],
                 ),
               if (_isSelectionMode)
@@ -1105,10 +1096,10 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                     ),
                   ],
                 )
-              else
+              else if (!isWebOrDesktop)
                 Flexible(
                   child: Text(
-                    hintText,
+                    tooltipText,
                     textAlign: TextAlign.end,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
