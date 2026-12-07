@@ -181,19 +181,42 @@ func (h *Handler) GetOrders(c *gin.Context) {
 
 // ---------------- ISSUES HANDLER ----------------
 
-func (h *Handler) ListIssues(c *gin.Context) {
+func (h *Handler) parseIssueFilter(c *gin.Context) (domain.IssueFilter, string) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	categoryID, _ := strconv.ParseUint(c.Query("category_id"), 10, 64)
-	assignedToRaw := c.Query("assigned_to")
+
+	assignedToRaw := strings.TrimSpace(c.Query("assigned_to"))
 	var assignedTo uint64
-	if assignedToRaw == "me" {
-		claims := h.getClaims(c)
-		if claims != nil {
+	var unassignedOnly bool
+	switch assignedToRaw {
+	case "":
+	case "me":
+		if claims := h.getClaims(c); claims != nil {
 			assignedTo = claims.UserID
 		}
-	} else if assignedToRaw != "" {
-		assignedTo, _ = strconv.ParseUint(assignedToRaw, 10, 64)
+	case "unassigned":
+		unassignedOnly = true
+	default:
+		parsed, err := strconv.ParseUint(assignedToRaw, 10, 64)
+		if err != nil {
+			return domain.IssueFilter{}, "Parameter 'assigned_to' tidak valid"
+		}
+		assignedTo = parsed
+	}
+
+	sortBy := strings.ToLower(strings.TrimSpace(c.Query("sort_by")))
+	if sortBy != "" {
+		switch sortBy {
+		case "created_at", "tenggat_at", "prioritas", "status", "kode_kendala":
+		default:
+			return domain.IssueFilter{}, "Parameter 'sort_by' tidak valid (pilih: created_at, tenggat_at, prioritas, status, kode_kendala)"
+		}
+	}
+
+	order := strings.ToLower(strings.TrimSpace(c.Query("order")))
+	if order != "" && order != "asc" && order != "desc" {
+		return domain.IssueFilter{}, "Parameter 'order' tidak valid (gunakan asc atau desc)"
 	}
 
 	var isArchived *bool
@@ -217,19 +240,30 @@ func (h *Handler) ListIssues(c *gin.Context) {
 		}
 	}
 
-	filter := domain.IssueFilter{
-		Search:     c.Query("search"),
-		Status:     c.Query("status"),
-		Prioritas:  c.Query("prioritas"),
-		CategoryID: categoryID,
-		AssignedTo: assignedTo,
-		From:       c.Query("from"),
-		To:         c.Query("to"),
-		IsArchived: isArchived,
-		IsOverdue:  isOverdue,
-		IDs:        ids,
-		Page:       page,
-		Limit:      limit,
+	return domain.IssueFilter{
+		Search:         c.Query("search"),
+		Status:         c.Query("status"),
+		Prioritas:      c.Query("prioritas"),
+		CategoryID:     categoryID,
+		AssignedTo:     assignedTo,
+		UnassignedOnly: unassignedOnly,
+		From:           c.Query("from"),
+		To:             c.Query("to"),
+		IsArchived:     isArchived,
+		IsOverdue:      isOverdue,
+		IDs:            ids,
+		SortBy:         sortBy,
+		Order:          order,
+		Page:           page,
+		Limit:          limit,
+	}, ""
+}
+
+func (h *Handler) ListIssues(c *gin.Context) {
+	filter, errMsg := h.parseIssueFilter(c)
+	if errMsg != "" {
+		response.BadRequest(c, errMsg)
+		return
 	}
 
 	result, err := h.svc.ListIssues(filter)
@@ -243,56 +277,15 @@ func (h *Handler) ListIssues(c *gin.Context) {
 }
 
 func (h *Handler) ShareText(c *gin.Context) {
-	categoryID, _ := strconv.ParseUint(c.Query("category_id"), 10, 64)
-
-	assignedToRaw := c.Query("assigned_to")
-	var assignedTo uint64
-	if assignedToRaw == "me" {
-		claims := h.getClaims(c)
-		if claims != nil {
-			assignedTo = claims.UserID
-		}
-	} else if assignedToRaw != "" {
-		assignedTo, _ = strconv.ParseUint(assignedToRaw, 10, 64)
-	}
-
-	var isArchived *bool
-	if c.Query("is_archived") != "" {
-		val := c.Query("is_archived") == "true"
-		isArchived = &val
-	}
-
-	var isOverdue *bool
-	if c.Query("is_overdue") != "" {
-		val := c.Query("is_overdue") == "true"
-		isOverdue = &val
-	}
-
-	var ids []uint64
-	if idsParam := c.Query("ids"); idsParam != "" {
-		for _, part := range strings.Split(idsParam, ",") {
-			if id, err := strconv.ParseUint(strings.TrimSpace(part), 10, 64); err == nil && id > 0 {
-				ids = append(ids, id)
-			}
-		}
+	filter, errMsg := h.parseIssueFilter(c)
+	if errMsg != "" {
+		response.BadRequest(c, errMsg)
+		return
 	}
 
 	includeCustomer := true
 	if c.Query("include_customer") == "false" {
 		includeCustomer = false
-	}
-
-	filter := domain.IssueFilter{
-		Search:     c.Query("search"),
-		Status:     c.Query("status"),
-		Prioritas:  c.Query("prioritas"),
-		CategoryID: categoryID,
-		AssignedTo: assignedTo,
-		From:       c.Query("from"),
-		To:         c.Query("to"),
-		IsArchived: isArchived,
-		IsOverdue:  isOverdue,
-		IDs:        ids,
 	}
 
 	result, err := h.svc.GenerateShareText(filter, includeCustomer)

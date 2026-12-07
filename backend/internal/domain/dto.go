@@ -59,18 +59,21 @@ type TransitionStatusRequest struct {
 
 // Filter Query DTO untuk List Kendala
 type IssueFilter struct {
-	Search     string
-	Status     string
-	Prioritas  string
-	CategoryID uint64
-	AssignedTo uint64
-	From       string
-	To         string
-	IsArchived *bool
-	IsOverdue  *bool
-	IDs        []uint64
-	Page       int
-	Limit      int
+	Search         string
+	Status         string
+	Prioritas      string
+	CategoryID     uint64
+	AssignedTo     uint64
+	UnassignedOnly bool
+	From           string
+	To             string
+	IsArchived     *bool
+	IsOverdue      *bool
+	IDs            []uint64
+	SortBy         string
+	Order          string
+	Page           int
+	Limit          int
 }
 
 // ShareTextResponse untuk GET /api/v1/share/issues

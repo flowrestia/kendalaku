@@ -757,27 +757,66 @@ func (s *Service) GenerateShareText(filter domain.IssueFilter, includeCustomer b
 
 // FormatIssuesShareText mengurutkan dan memformat daftar kendala ke teks gaya WhatsApp
 func FormatIssuesShareText(items []domain.OrderIssue, total int, filter domain.IssueFilter, includeCustomer bool, nowUTC time.Time) *domain.ShareTextResponse {
+	if filter.SortBy != "" || filter.Order != "" {
+		asc := strings.EqualFold(filter.Order, "asc")
+		sort.SliceStable(items, func(i, j int) bool {
+			a, b := items[i], items[j]
+			var less bool
+			switch strings.ToLower(filter.SortBy) {
+			case "tenggat_at":
+				if a.TenggatAt.Equal(b.TenggatAt) {
+					return a.ID > b.ID
+				}
+				less = a.TenggatAt.Before(b.TenggatAt)
+			case "prioritas":
+				ra, rb := PriorityRank(a.Prioritas), PriorityRank(b.Prioritas)
+				if ra == rb {
+					return a.ID > b.ID
+				}
+				less = ra < rb
+			case "status":
+				if a.Status == b.Status {
+					return a.ID > b.ID
+				}
+				less = a.Status < b.Status
+			case "kode_kendala":
+				if a.KodeKendala == b.KodeKendala {
+					return a.ID > b.ID
+				}
+				less = a.KodeKendala < b.KodeKendala
+			default: // created_at
+				if a.CreatedAt.Equal(b.CreatedAt) {
+					return a.ID > b.ID
+				}
+				less = a.CreatedAt.Before(b.CreatedAt)
+			}
+			if asc {
+				return less
+			}
+			return !less
+		})
+	} else {
+		// Default WhatsApp:
+		// 1. Terlambat dulu (is_overdue = true di atas is_overdue = false)
+		// 2. Prioritas (kritis > tinggi > sedang > rendah)
+		// 3. Tenggat terdekat (tenggat_at ASC)
+		sort.Slice(items, func(i, j int) bool {
+			// 1. Terlambat
+			if items[i].IsOverdue != items[j].IsOverdue {
+				return items[i].IsOverdue // true duluan
+			}
 
-	// Urutkan:
-	// 1. Terlambat dulu (is_overdue = true di atas is_overdue = false)
-	// 2. Prioritas (kritis > tinggi > sedang > rendah)
-	// 3. Tenggat terdekat (tenggat_at ASC)
-	sort.Slice(items, func(i, j int) bool {
-		// 1. Terlambat
-		if items[i].IsOverdue != items[j].IsOverdue {
-			return items[i].IsOverdue // true duluan
-		}
+			// 2. Prioritas
+			rankI := PriorityRank(items[i].Prioritas)
+			rankJ := PriorityRank(items[j].Prioritas)
+			if rankI != rankJ {
+				return rankI > rankJ // lebih tinggi rank duluan
+			}
 
-		// 2. Prioritas
-		rankI := PriorityRank(items[i].Prioritas)
-		rankJ := PriorityRank(items[j].Prioritas)
-		if rankI != rankJ {
-			return rankI > rankJ // lebih tinggi rank duluan
-		}
-
-		// 3. Tenggat terdekat
-		return items[i].TenggatAt.Before(items[j].TenggatAt)
-	})
+			// 3. Tenggat terdekat
+			return items[i].TenggatAt.Before(items[j].TenggatAt)
+		})
+	}
 
 	const maxItems = 20
 	truncated := false
