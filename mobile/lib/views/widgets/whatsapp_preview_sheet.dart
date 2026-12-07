@@ -99,6 +99,8 @@ class _WhatsAppPreviewSheetState extends ConsumerState<WhatsAppPreviewSheet> {
         assignedTo: filter?.assignedTo,
         isOverdue: filter?.isOverdue,
         ids: widget.selectedIds,
+        sortBy: filter?.sortBy,
+        order: filter?.order,
         includeCustomer: _includeCustomer,
       );
 
@@ -228,7 +230,10 @@ class _WhatsAppPreviewSheetState extends ConsumerState<WhatsAppPreviewSheet> {
             child: const Text('Tutup'),
           ),
           ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.getPrimary(context),
+              foregroundColor: AppColors.getOnPrimary(context),
+            ),
             onPressed: () {
               Navigator.pop(ctx);
               _copyText();
@@ -361,7 +366,7 @@ class _WhatsAppPreviewSheetState extends ConsumerState<WhatsAppPreviewSheet> {
                                   ),
                                   Switch(
                                     value: _includeCustomer,
-                                    activeThumbColor: AppColors.primary,
+                                    activeThumbColor: AppColors.getPrimary(context),
                                     onChanged: (val) {
                                       setState(() => _includeCustomer = val);
                                       _loadShareText();
@@ -491,8 +496,11 @@ class _WhatsAppPreviewSheetState extends ConsumerState<WhatsAppPreviewSheet> {
                     onPressed: _isLoading ? null : _copyText,
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: AppColors.primary),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      foregroundColor: AppColors.getPrimary(context),
+                      side: BorderSide(color: AppColors.getPrimary(context)),
+                      shape: AppColors.brand(context).usePillButtons
+                          ? const StadiumBorder()
+                          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     icon: const Icon(Icons.copy_rounded, size: 18),
                     label: const Text('Salin Teks', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),

@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/app_providers.dart';
+import '../widgets/design_system.dart';
+import '../widgets/notification_bell_sheet.dart';
 
 class MainShell extends ConsumerStatefulWidget {
   final Widget child;
@@ -79,16 +82,16 @@ class _MainShellState extends ConsumerState<MainShell> {
     final currentUser = authState.user;
     final isAdmin = currentUser?.role == 'admin';
 
-    // Ambil jumlah kendala terlambat untuk badge lonceng
+    // Ambil jumlah kendala terlambat + jatuh tempo segera untuk badge lonceng
     final summaryAsync = ref.watch(dashboardSummaryProvider);
-    final overdueCount = summaryAsync.when(
-      data: (data) => data.terlambat,
+    final bellCount = summaryAsync.when(
+      data: (data) => data.terlambat + data.jatuhTempoSegera,
       loading: () => 0,
       error: (_, _) => 0,
     );
 
     if (isWide) {
-      final isDark = AppColors.isDark(context);
+      final brand = AppColors.brand(context);
 
       return Scaffold(
         backgroundColor: AppColors.getBackgroundColor(context),
@@ -114,17 +117,21 @@ class _MainShellState extends ConsumerState<MainShell> {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: AppColors.primary,
+                            color: AppColors.getPrimary(context),
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.3),
+                                color: AppColors.getPrimary(context).withValues(alpha: 0.3),
                                 blurRadius: 10,
                                 offset: const Offset(0, 4),
                               ),
                             ],
                           ),
-                          child: const Icon(Icons.assignment_late_rounded, color: Colors.white, size: 22),
+                          child: Icon(
+                            Icons.assignment_late_rounded,
+                            color: AppColors.getOnPrimary(context),
+                            size: 22,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -133,9 +140,10 @@ class _MainShellState extends ConsumerState<MainShell> {
                             children: [
                               Text(
                                 'KendalaKu',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
+                                style: AppTheme.brandScriptStyle(
+                                  context,
                                   fontSize: 18,
+                                  fontWeight: FontWeight.w800,
                                   color: AppColors.getTextMain(context),
                                   letterSpacing: -0.3,
                                 ),
@@ -157,7 +165,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                     ),
                   ),
 
-                  const Divider(height: 1, color: AppColors.cardBorder),
+                  const Divider(height: 1),
                   const SizedBox(height: 16),
 
                   // Menu Navigasi
@@ -232,7 +240,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                     margin: const EdgeInsets.all(14),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF13172B) : const Color(0xFFF3F4FC),
+                      color: AppColors.getSubtleSurfaceColor(context),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: AppColors.getCardBorder(context).withValues(alpha: 0.6),
@@ -240,19 +248,12 @@ class _MainShellState extends ConsumerState<MainShell> {
                     ),
                     child: Row(
                       children: [
-                        CircleAvatar(
-                          radius: 18,
-                          backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-                          child: Text(
-                            currentUser != null && currentUser.nama.isNotEmpty
-                                ? currentUser.nama[0].toUpperCase()
-                                : 'U',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: AppColors.primary,
-                            ),
-                          ),
+                        AppAvatar(
+                          initial: currentUser != null && currentUser.nama.isNotEmpty
+                              ? currentUser.nama[0].toUpperCase()
+                              : 'U',
+                          size: 36,
+                          fontSize: 14,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -275,7 +276,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
+                                  color: AppColors.getPrimary(context),
                                 ),
                               ),
                             ],
@@ -304,115 +305,125 @@ class _MainShellState extends ConsumerState<MainShell> {
               child: Column(
                 children: [
                   // Top Bar
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 70),
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.getCardColor(context),
-                      border: Border(
-                        bottom: BorderSide(color: AppColors.getCardBorder(context), width: 1),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        // Salam Personal
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                _getGreeting(currentUser?.nama),
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
+                  Stack(
+                    children: [
+                      Container(
+                        constraints: const BoxConstraints(minHeight: 70),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: AppColors.getCardColor(context),
+                          border: Border(
+                            bottom: BorderSide(color: AppColors.getCardBorder(context), width: 1),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            // Salam Personal
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    _getGreeting(currentUser?.nama),
+                                    style: AppTheme.brandScriptStyle(
+                                      context,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.getTextMain(context),
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Pantau dan selesaikan kendala pesanan hari ini',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.getTextMuted(context),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            // Search Box Global
+                            Container(
+                              width: 280,
+                              height: 42,
+                              margin: const EdgeInsets.symmetric(horizontal: 16),
+                              child: TextField(
+                                controller: _searchController,
+                                style: TextStyle(fontSize: 13, color: AppColors.getTextMain(context)),
+                                decoration: InputDecoration(
+                                  hintText: 'Cari kendala, pesanan...',
+                                  prefixIcon: Icon(Icons.search_rounded, size: 18, color: AppColors.getTextMuted(context)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+                                  fillColor: AppColors.getSubtleSurfaceColor(context),
+                                  filled: true,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: brand.primary, width: 1.5),
+                                  ),
+                                ),
+                                onSubmitted: (val) {
+                                  if (val.trim().isNotEmpty) {
+                                    ref.read(issueFilterProvider.notifier).updateFilter((s) => s.copyWith(search: val.trim()));
+                                    context.go('/issues');
+                                  }
+                                },
+                              ),
+                            ),
+
+                            // Lonceng Notifikasi dengan Badge
+                            IconButton(
+                              key: const Key('topbar_notification_bell'),
+                              tooltip: bellCount > 0 ? '$bellCount Kendala Perlu Perhatian' : 'Notifikasi',
+                              onPressed: () => NotificationBellSheet.show(context),
+                              icon: Badge(
+                                isLabelVisible: bellCount > 0,
+                                label: Text('$bellCount', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10)),
+                                backgroundColor: AppColors.statusRejected,
+                                child: Icon(
+                                  Icons.notifications_outlined,
+                                  size: 22,
                                   color: AppColors.getTextMain(context),
-                                  letterSpacing: -0.3,
                                 ),
                               ),
-                              Text(
-                                'Pantau dan selesaikan kendala pesanan hari ini',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.getTextMuted(context),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                            ),
+                            const SizedBox(width: 8),
 
-                        // Search Box Global
-                        Container(
-                          width: 280,
-                          height: 42,
-                          margin: const EdgeInsets.symmetric(horizontal: 16),
-                          child: TextField(
-                            controller: _searchController,
-                            style: TextStyle(fontSize: 13, color: AppColors.getTextMain(context)),
-                            decoration: InputDecoration(
-                              hintText: 'Cari kendala, pesanan...',
-                              prefixIcon: Icon(Icons.search_rounded, size: 18, color: AppColors.getTextMuted(context)),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
-                              fillColor: isDark ? const Color(0xFF13172B) : const Color(0xFFF3F4FC),
-                              filled: true,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide.none,
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide.none,
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                            // Tombol "+ Lapor Kendala"
+                            FilledButton.icon(
+                              onPressed: () => context.push('/issues/create'),
+                              icon: const Icon(Icons.add_task_rounded, size: 18),
+                              label: const Text('+ Lapor Kendala', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: brand.primary,
+                                foregroundColor: brand.onPrimary,
+                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                                shape: brand.usePillButtons
+                                    ? const StadiumBorder()
+                                    : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                             ),
-                            onSubmitted: (val) {
-                              if (val.trim().isNotEmpty) {
-                                ref.read(issueFilterProvider.notifier).updateFilter((s) => s.copyWith(search: val.trim()));
-                                context.go('/issues');
-                              }
-                            },
-                          ),
+                          ],
                         ),
-
-                        // Lonceng Notifikasi dengan Badge
-                        IconButton(
-                          tooltip: overdueCount > 0 ? '$overdueCount Kendala Terlambat' : 'Notifikasi',
-                          onPressed: () {
-                            if (overdueCount > 0) {
-                              ref.read(issueFilterProvider.notifier).updateFilter((s) => s.copyWith(isOverdue: true));
-                              context.go('/issues');
-                            }
-                          },
-                          icon: Badge(
-                            isLabelVisible: overdueCount > 0,
-                            label: Text('$overdueCount', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10)),
-                            backgroundColor: AppColors.statusRejected,
-                            child: Icon(
-                              Icons.notifications_outlined,
-                              size: 22,
-                              color: AppColors.getTextMain(context),
-                            ),
-                          ),
+                      ),
+                      if (brand.useCourtsideIllustrations)
+                        const Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: CourtsideHeaderStripes(height: 4),
                         ),
-                        const SizedBox(width: 8),
-
-                        // Tombol "+ Lapor Kendala"
-                        FilledButton.icon(
-                          onPressed: () => context.push('/issues/create'),
-                          icon: const Icon(Icons.add_task_rounded, size: 18),
-                          label: const Text('+ Lapor Kendala', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
 
                   // Konten Layar
@@ -440,7 +451,7 @@ class _MainShellState extends ConsumerState<MainShell> {
           child: BottomNavigationBar(
             currentIndex: selectedIndex > 3 ? 3 : selectedIndex,
             onTap: (idx) => _onItemTapped(idx, context),
-            selectedItemColor: AppColors.primary,
+            selectedItemColor: AppColors.getPrimary(context),
             unselectedItemColor: AppColors.getTextMuted(context),
             selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
             unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
@@ -448,25 +459,25 @@ class _MainShellState extends ConsumerState<MainShell> {
             elevation: 0,
             type: BottomNavigationBarType.fixed,
             backgroundColor: Colors.transparent,
-            items: const [
+            items: [
               BottomNavigationBarItem(
-                icon: Icon(Icons.dashboard_outlined),
-                activeIcon: Icon(Icons.dashboard_rounded, color: AppColors.primary),
+                icon: const Icon(Icons.dashboard_outlined),
+                activeIcon: Icon(Icons.dashboard_rounded, color: AppColors.getPrimary(context)),
                 label: 'Beranda',
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.format_list_bulleted_rounded),
-                activeIcon: Icon(Icons.format_list_bulleted_rounded, color: AppColors.primary),
+                icon: const Icon(Icons.format_list_bulleted_rounded),
+                activeIcon: Icon(Icons.format_list_bulleted_rounded, color: AppColors.getPrimary(context)),
                 label: 'Kendala',
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.bar_chart_outlined),
-                activeIcon: Icon(Icons.bar_chart_rounded, color: AppColors.primary),
+                icon: const Icon(Icons.bar_chart_outlined),
+                activeIcon: Icon(Icons.bar_chart_rounded, color: AppColors.getPrimary(context)),
                 label: 'Laporan',
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.settings_outlined),
-                activeIcon: Icon(Icons.settings_rounded, color: AppColors.primary),
+                icon: const Icon(Icons.settings_outlined),
+                activeIcon: Icon(Icons.settings_rounded, color: AppColors.getPrimary(context)),
                 label: 'Pengaturan',
               ),
             ],
@@ -484,9 +495,10 @@ class _MainShellState extends ConsumerState<MainShell> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    final activeBg = AppColors.primaryContainer;
-    final activeFg = AppColors.primary;
-    final inactiveFg = AppColors.getTextMuted(context);
+    final brand = AppColors.brand(context);
+    final activeBg = brand.sidebarActiveBg;
+    final activeFg = brand.sidebarActiveFg;
+    final inactiveFg = brand.textMuted;
 
     return Material(
       color: Colors.transparent,

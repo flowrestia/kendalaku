@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_mapper.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 import '../widgets/design_system.dart';
 import '../widgets/error_view.dart';
+import '../widgets/notification_bell_sheet.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -26,9 +28,11 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(dashboardSummaryProvider);
             ref.invalidate(dashboardCategoryStatsProvider);
@@ -89,6 +93,18 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
       ),
+          if (!isWide && AppColors.isCourtside(context))
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: CourtsideHeaderStripes(height: 4),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -112,7 +128,7 @@ class DashboardScreen extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // 1. Sapaan Header Mobile
-        _buildMobileGreetingHeader(context, user),
+        _buildMobileGreetingHeader(context, user, summary.terlambat + summary.jatuhTempoSegera),
         const SizedBox(height: 14),
 
         // 2. Gradient Hero Card (Learnova style)
@@ -127,10 +143,14 @@ class DashboardScreen extends ConsumerWidget {
             onPressed: () => context.go('/issues'),
             style: FilledButton.styleFrom(
               backgroundColor: Colors.white,
-              foregroundColor: AppColors.primary,
+              foregroundColor: AppColors.isCourtside(context)
+                  ? const Color(0xFF0E6B3F)
+                  : AppColors.getPrimary(context),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               minimumSize: const Size(0, 36),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: AppColors.brand(context).usePillButtons
+                  ? const StadiumBorder()
+                  : RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('Lihat sekarang', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
           ),
@@ -197,8 +217,8 @@ class DashboardScreen extends ConsumerWidget {
                 title: 'Total Kendala',
                 value: summary.total.toString(),
                 icon: Icons.layers_rounded,
-                iconColor: AppColors.pastelPurple,
-                iconBgColor: AppColors.pastelPurpleBg,
+                iconColor: AppColors.getPrimary(context),
+                iconBgColor: AppColors.getPrimary(context).withValues(alpha: 0.12),
               ),
             ),
             const SizedBox(width: 14),
@@ -291,20 +311,17 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   // Widget sapaan kecil & avatar di mobile
-  Widget _buildMobileGreetingHeader(BuildContext context, User? user) {
+  Widget _buildMobileGreetingHeader(BuildContext context, User? user, int bellCount) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-                child: Text(
-                  user != null && user.nama.isNotEmpty ? user.nama[0].toUpperCase() : 'U',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.primary),
-                ),
+              AppAvatar(
+                initial: user != null && user.nama.isNotEmpty ? user.nama[0].toUpperCase() : 'U',
+                size: 38,
+                fontSize: 14,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -313,7 +330,8 @@ class DashboardScreen extends ConsumerWidget {
                   children: [
                     Text(
                       user != null ? 'Hai, ${user.nama} 👋' : 'Hai, Petugas 👋',
-                      style: TextStyle(
+                      style: AppTheme.brandScriptStyle(
+                        context,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         color: AppColors.getTextMain(context),
@@ -335,7 +353,22 @@ class DashboardScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 4),
+        IconButton(
+          key: const Key('mobile_notification_bell'),
+          tooltip: bellCount > 0 ? '$bellCount Kendala Perlu Perhatian' : 'Notifikasi',
+          onPressed: () => NotificationBellSheet.show(context),
+          icon: Badge(
+            isLabelVisible: bellCount > 0,
+            label: Text('$bellCount', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10)),
+            backgroundColor: AppColors.statusRejected,
+            child: Icon(
+              Icons.notifications_outlined,
+              size: 22,
+              color: AppColors.getTextMain(context),
+            ),
+          ),
+        ),
         IconButton(
           onPressed: () => context.go('/issues'),
           icon: const Icon(Icons.search_rounded, size: 22),
@@ -379,8 +412,8 @@ class DashboardScreen extends ConsumerWidget {
               title: 'Total Kendala',
               value: summary.total.toString(),
               icon: Icons.layers_rounded,
-              iconColor: AppColors.pastelPurple,
-              iconBgColor: AppColors.pastelPurpleBg,
+              iconColor: AppColors.getPrimary(context),
+              iconBgColor: AppColors.getPrimary(context).withValues(alpha: 0.12),
               onTap: () => context.go('/issues'),
             ),
           ),
@@ -495,7 +528,7 @@ class DashboardScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
+                              color: AppColors.getPrimary(context),
                             ),
                           ),
                         ],
@@ -573,7 +606,7 @@ class DashboardScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
+                              color: AppColors.getPrimary(context),
                             ),
                           ),
                         ],
@@ -622,7 +655,7 @@ class DashboardScreen extends ConsumerWidget {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.isDark(context) ? const Color(0xFF13172B) : const Color(0xFFF8F9FE),
+                      color: AppColors.getSubtleSurfaceColor(context),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.getCardBorder(context).withValues(alpha: 0.6)),
                     ),
@@ -711,7 +744,7 @@ class DashboardScreen extends ConsumerWidget {
                         startDegreeOffset: 270,
                         sections: [
                           PieChartSectionData(
-                            color: AppColors.primary,
+                            color: AppColors.getPrimary(context),
                             value: summary.selesai > 0 ? summary.selesai.toDouble() : 0.001,
                             radius: 12,
                             showTitle: false,
@@ -763,7 +796,7 @@ class DashboardScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildProgressLegendItem(
-                      color: AppColors.primary,
+                      color: AppColors.getPrimary(context),
                       label: 'Selesai',
                       count: summary.selesai,
                       percent: summary.total > 0 ? (summary.selesai / summary.total * 100).round() : 0,
@@ -824,14 +857,15 @@ class DashboardScreen extends ConsumerWidget {
 
   // Kartu Aksen Ungu Gradient "Current Streak" Style
   Widget _buildStreakCard(BuildContext context, DashboardSummary summary) {
+    final brand = AppColors.brand(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: AppColors.heroGradient,
-        borderRadius: BorderRadius.circular(18),
+        gradient: brand.heroGradient,
+        borderRadius: BorderRadius.circular(brand.cardRadius),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.28),
+            color: brand.primary.withValues(alpha: 0.28),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -994,7 +1028,7 @@ class DashboardScreen extends ConsumerWidget {
               final isNarrow = constraints.maxWidth < 340;
               final segmentedButton = Container(
                 decoration: BoxDecoration(
-                  color: AppColors.isDark(context) ? const Color(0xFF13172B) : const Color(0xFFF3F4FC),
+                  color: AppColors.getSubtleSurfaceColor(context),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 padding: const EdgeInsets.all(2),
@@ -1012,7 +1046,7 @@ class DashboardScreen extends ConsumerWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: isSel ? AppColors.primary : Colors.transparent,
+                            color: isSel ? AppColors.getPrimary(context) : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -1020,7 +1054,7 @@ class DashboardScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                              color: isSel ? Colors.white : AppColors.getTextMuted(context),
+                              color: isSel ? AppColors.getOnPrimary(context) : AppColors.getTextMuted(context),
                             ),
                           ),
                         ),
@@ -1144,13 +1178,13 @@ class DashboardScreen extends ConsumerWidget {
                             spots: masukSpots,
                             isCurved: true,
                             curveSmoothness: 0.35,
-                            color: AppColors.primary,
+                            color: AppColors.getPrimary(context),
                             barWidth: 2.5,
                             isStrokeCapRound: true,
                             dotData: const FlDotData(show: false),
                             belowBarData: BarAreaData(
                               show: true,
-                              color: AppColors.primary.withValues(alpha: 0.08),
+                              color: AppColors.getPrimary(context).withValues(alpha: 0.08),
                             ),
                           ),
                           LineChartBarData(
@@ -1176,7 +1210,7 @@ class DashboardScreen extends ConsumerWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(width: 10, height: 3, decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2))),
+                          Container(width: 10, height: 3, decoration: BoxDecoration(color: AppColors.getPrimary(context), borderRadius: BorderRadius.circular(2))),
                           const SizedBox(width: 6),
                           Text('Total Masuk', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.getTextMuted(context))),
                         ],
@@ -1242,7 +1276,7 @@ class DashboardScreen extends ConsumerWidget {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.isDark(context) ? const Color(0xFF13172B) : const Color(0xFFF8F9FE),
+                      color: AppColors.getSubtleSurfaceColor(context),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: issue.isOverdue

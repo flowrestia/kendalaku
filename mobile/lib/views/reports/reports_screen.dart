@@ -33,14 +33,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           ? DateTimeRange(start: rangeState.from!, end: rangeState.to!)
           : null,
       builder: (context, child) {
+        final brand = AppColors.brand(context);
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              surface: AppColors.getCardColor(context),
-              onSurface: AppColors.getTextMain(context),
-            ),
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+                  primary: brand.primary,
+                  onPrimary: brand.onPrimary,
+                  surface: brand.surface,
+                  onSurface: brand.textMain,
+                ),
           ),
           child: child!,
         );
@@ -178,16 +179,18 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                             child: FilledButton.icon(
                               onPressed: _isExporting ? null : _exportCsv,
                               style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: Colors.white,
+                                backgroundColor: AppColors.getPrimary(context),
+                                foregroundColor: AppColors.getOnPrimary(context),
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                shape: AppColors.brand(context).usePillButtons
+                                    ? const StadiumBorder()
+                                    : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                               icon: _isExporting
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 16,
                                       height: 16,
-                                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                      child: CircularProgressIndicator(color: AppColors.getOnPrimary(context), strokeWidth: 2),
                                     )
                                   : const Icon(Icons.download_rounded, size: 18),
                               label: const Text('Ekspor CSV', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
@@ -225,16 +228,18 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                         FilledButton.icon(
                           onPressed: _isExporting ? null : _exportCsv,
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
+                            backgroundColor: AppColors.getPrimary(context),
+                            foregroundColor: AppColors.getOnPrimary(context),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: AppColors.brand(context).usePillButtons
+                                ? const StadiumBorder()
+                                : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                           icon: _isExporting
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                  child: CircularProgressIndicator(color: AppColors.getOnPrimary(context), strokeWidth: 2),
                                 )
                               : const Icon(Icons.download_rounded, size: 18),
                           label: const Text('Ekspor CSV', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
@@ -255,7 +260,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                         children: [
                           PastelIconBox(
                             icon: Icons.date_range_rounded,
-                            color: AppColors.primary,
+                            color: AppColors.getPrimary(context),
                             size: 38,
                             iconSize: 20,
                           ),
@@ -289,8 +294,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                             onPressed: () => _pickDateRange(context),
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              side: const BorderSide(color: AppColors.primary),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              foregroundColor: AppColors.getPrimary(context),
+                              side: BorderSide(color: AppColors.getPrimary(context)),
+                              shape: AppColors.brand(context).usePillButtons
+                                  ? const StadiumBorder()
+                                  : RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
                             child: const Text('Ubah', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                           ),
@@ -519,7 +527,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                                   Text(
                                     recap.totalKendala.toString(),
                                     style: TextStyle(
-                                      color: AppColors.primary,
+                                      color: AppColors.getPrimary(context),
                                       fontSize: 22,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -680,13 +688,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   }
 
   Widget _buildPresetChip(String label, bool isSelected, VoidCallback onTap) {
+    final brand = AppColors.brand(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.getCardBorder(context).withValues(alpha: 0.2),
+          color: isSelected ? brand.primary : AppColors.getCardBorder(context).withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
@@ -694,7 +703,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : AppColors.getTextMuted(context),
+            color: isSelected ? brand.onPrimary : AppColors.getTextMuted(context),
           ),
         ),
       ),

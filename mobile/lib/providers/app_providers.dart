@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/network/api_client.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/utils/error_mapper.dart';
+import '../../core/utils/issue_draft_storage.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/kendala_repository.dart';
 
@@ -99,6 +101,10 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    final userId = state.user?.id;
+    if (userId != null && userId > 0) {
+      await IssueDraftStorage.clear(userId);
+    }
     await ApiClient.clearAuth();
     state = AuthState();
   }
@@ -112,11 +118,14 @@ class IssueFilterState {
   final String? status;
   final String? prioritas;
   final int? categoryId;
-  final dynamic assignedTo; // int atau String 'me'
+  final dynamic assignedTo; // int, String 'me', atau String 'unassigned'
+  final String? assignedToLabel;
   final String? from;
   final String? to;
   final bool? isArchived;
   final bool? isOverdue;
+  final String sortBy;
+  final String order;
 
   IssueFilterState({
     this.search = '',
@@ -124,10 +133,13 @@ class IssueFilterState {
     this.prioritas,
     this.categoryId,
     this.assignedTo,
+    this.assignedToLabel,
     this.from,
     this.to,
     this.isArchived,
     this.isOverdue,
+    this.sortBy = 'created_at',
+    this.order = 'desc',
   });
 
   IssueFilterState copyWith({
@@ -136,10 +148,13 @@ class IssueFilterState {
     String? prioritas,
     int? categoryId,
     dynamic assignedTo,
+    String? assignedToLabel,
     String? from,
     String? to,
     bool? isArchived,
     bool? isOverdue,
+    String? sortBy,
+    String? order,
     bool clearStatus = false,
     bool clearPrioritas = false,
     bool clearCategory = false,
@@ -148,6 +163,7 @@ class IssueFilterState {
     bool clearTo = false,
     bool clearArchived = false,
     bool clearOverdue = false,
+    bool resetSort = false,
   }) {
     return IssueFilterState(
       search: search ?? this.search,
@@ -155,10 +171,13 @@ class IssueFilterState {
       prioritas: clearPrioritas ? null : (prioritas ?? this.prioritas),
       categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
       assignedTo: clearAssigned ? null : (assignedTo ?? this.assignedTo),
+      assignedToLabel: clearAssigned ? null : (assignedToLabel ?? this.assignedToLabel),
       from: clearFrom ? null : (from ?? this.from),
       to: clearTo ? null : (to ?? this.to),
       isArchived: clearArchived ? null : (isArchived ?? this.isArchived),
       isOverdue: clearOverdue ? null : (isOverdue ?? this.isOverdue),
+      sortBy: resetSort ? 'created_at' : (sortBy ?? this.sortBy),
+      order: resetSort ? 'desc' : (order ?? this.order),
     );
   }
 }
@@ -208,9 +227,23 @@ final issuesListProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref
     to: filter.to,
     isArchived: filter.isArchived,
     isOverdue: filter.isOverdue,
+    sortBy: filter.sortBy,
+    order: filter.order,
     page: 1,
     limit: limit,
   );
+});
+
+final overdueIssuesProvider = FutureProvider.autoDispose<List<OrderIssue>>((ref) async {
+  final repo = ref.watch(repositoryProvider);
+  final res = await repo.getIssues(
+    isOverdue: true,
+    sortBy: 'tenggat_at',
+    order: 'asc',
+    page: 1,
+    limit: 10,
+  );
+  return (res['items'] as List<OrderIssue>?) ?? const [];
 });
 
 /// Helper terpusat untuk meng-invalidate seluruh provider terkait setelah mutasi data kendala
@@ -225,6 +258,7 @@ void invalidateAfterIssueMutation(WidgetRef ref, [int? issueId]) {
   ref.invalidate(dashboardCategoryStatsProvider);
   ref.invalidate(dashboardTrendProvider);
   ref.invalidate(dueSoonIssuesProvider);
+  ref.invalidate(overdueIssuesProvider);
   ref.invalidate(reportRecapProvider);
   ref.invalidate(activitiesListProvider);
 }
@@ -374,6 +408,39 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
+);
+
+class ThemeStyleNotifier extends Notifier<AppThemeStyle> {
+  static const String stylePrefKey = 'kendalaku_theme_style';
+
+  @override
+  AppThemeStyle build() {
+    _loadStyle();
+    return AppThemeStyle.indigo;
+  }
+
+  Future<void> _loadStyle() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(stylePrefKey);
+    if (saved == 'courtside') {
+      state = AppThemeStyle.courtside;
+    } else if (saved == 'indigo') {
+      state = AppThemeStyle.indigo;
+    }
+  }
+
+  Future<void> setThemeStyle(AppThemeStyle style) async {
+    state = style;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      stylePrefKey,
+      style == AppThemeStyle.courtside ? 'courtside' : 'indigo',
+    );
+  }
+}
+
+final themeStyleProvider = NotifierProvider<ThemeStyleNotifier, AppThemeStyle>(
+  ThemeStyleNotifier.new,
 );
 
 

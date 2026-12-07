@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/app_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -75,43 +76,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primary, AppColors.primaryLight],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      gradient: AppColors.getHeroGradient(context),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.3),
+                          color: AppColors.getPrimary(context).withValues(alpha: 0.3),
                           blurRadius: 16,
                           offset: const Offset(0, 8),
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.assignment_late_rounded,
-                      color: Colors.white,
+                      color: AppColors.getOnPrimary(context),
                       size: 38,
                     ),
                   ),
                   const SizedBox(height: 20),
 
-                  const Text(
+                  Text(
                     'KendalaKu',
-                    style: TextStyle(
+                    style: AppTheme.brandScriptStyle(
+                      context,
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textMain,
+                      color: AppColors.getTextMain(context),
                       letterSpacing: -0.5,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Sistem Manajemen Penanganan Kendala Pesanan',
                     style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.textMuted,
+                      color: AppColors.getTextMuted(context),
                     ),
                   ),
                   const SizedBox(height: 32),
@@ -202,7 +200,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       alignment: WrapAlignment.center,
                       children: [
                         ActionChip(
-                          avatar: const Icon(Icons.admin_panel_settings, size: 14, color: AppColors.primary),
+                          avatar: Icon(Icons.admin_panel_settings, size: 14, color: AppColors.getPrimary(context)),
                           label: const Text('Admin (Sonny)', style: TextStyle(fontSize: 11)),
                           onPressed: () => _fillAccount('admin@kendalaku.com', 'Admin'),
                         ),

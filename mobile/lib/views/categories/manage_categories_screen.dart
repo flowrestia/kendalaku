@@ -122,14 +122,14 @@ class _ManageCategoriesScreenState extends ConsumerState<ManageCategoriesScreen>
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
                                 color: isSel
-                                    ? AppColors.primaryContainer
-                                    : (AppColors.isDark(context) ? const Color(0xFF131D31) : AppColors.backgroundLight),
+                                    ? AppColors.getPrimaryContainer(context)
+                                    : AppColors.getSubtleSurfaceColor(context),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: isSel ? AppColors.primary : AppColors.getCardBorder(context),
+                                  color: isSel ? AppColors.getPrimary(context) : AppColors.getCardBorder(context),
                                 ),
                               ),
-                              child: Icon(iconData, size: 20, color: isSel ? AppColors.primary : AppColors.getTextMain(context)),
+                              child: Icon(iconData, size: 20, color: isSel ? AppColors.getPrimary(context) : AppColors.getTextMain(context)),
                             ),
                           );
                         }).toList(),
@@ -378,7 +378,7 @@ class _ManageCategoriesScreenState extends ConsumerState<ManageCategoriesScreen>
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
+                        icon: Icon(Icons.edit_outlined, size: 20, color: AppColors.getPrimary(context)),
                         tooltip: 'Ubah',
                         onPressed: () => _openCategoryDialog(c),
                       ),
@@ -401,8 +401,8 @@ class _ManageCategoriesScreenState extends ConsumerState<ManageCategoriesScreen>
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.getPrimary(context),
+        foregroundColor: AppColors.getOnPrimary(context),
         icon: const Icon(Icons.add),
         label: const Text('Kategori Baru', style: TextStyle(fontWeight: FontWeight.bold)),
         onPressed: () => _openCategoryDialog(),

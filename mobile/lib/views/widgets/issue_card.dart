@@ -191,24 +191,26 @@ class _IssueCardState extends State<IssueCard> {
     final isDone = widget.issue.status == 'selesai' || widget.issue.status == 'ditolak';
     final showCheckbox = widget.isSelectionMode || (_isWebOrDesktop && _isHovered);
 
+    final brand = AppColors.brand(context);
+    final cardRadius = brand.cardRadius;
     return Dismissible(
       key: Key('issue_${widget.issue.id}'),
       direction: (isDone || !widget.canModify) ? DismissDirection.none : DismissDirection.startToEnd,
       background: Container(
         margin: const EdgeInsets.symmetric(vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(16),
+          color: brand.primary,
+          borderRadius: BorderRadius.circular(cardRadius),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         alignment: Alignment.centerLeft,
-        child: const Row(
+        child: Row(
           children: [
-            Icon(Icons.swap_horiz_rounded, color: Colors.white, size: 28),
-            SizedBox(width: 8),
+            Icon(Icons.swap_horiz_rounded, color: brand.onPrimary, size: 28),
+            const SizedBox(width: 8),
             Text(
               'Ubah Status',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              style: TextStyle(color: brand.onPrimary, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -226,13 +228,13 @@ class _IssueCardState extends State<IssueCard> {
           margin: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
             color: widget.isMasterDetailActive
-                ? (AppColors.isDark(context) ? AppColors.primary.withValues(alpha: 0.15) : const Color(0xFFEEECFB))
+                ? brand.primaryContainer
                 : AppColors.getCardColor(context),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(cardRadius),
             boxShadow: AppColors.cardShadow(context),
             border: Border.all(
               color: widget.isMasterDetailActive
-                  ? AppColors.primary
+                  ? brand.primary
                   : (widget.issue.isOverdue
                       ? AppColors.statusRejected.withValues(alpha: 0.5)
                       : AppColors.getCardBorder(context).withValues(alpha: 0.8)),
@@ -240,7 +242,7 @@ class _IssueCardState extends State<IssueCard> {
             ),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(cardRadius),
             child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -280,7 +282,7 @@ class _IssueCardState extends State<IssueCard> {
                                           height: 24,
                                           child: Checkbox(
                                             value: widget.isSelectionMode ? widget.isSelected : false,
-                                            activeColor: AppColors.primary,
+                                            activeColor: brand.primary,
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                             onChanged: (val) {
                                               widget.onToggleSelect?.call(val ?? false);
@@ -295,7 +297,7 @@ class _IssueCardState extends State<IssueCard> {
                                           style: TextStyle(
                                             fontWeight: FontWeight.w700,
                                             fontSize: 13,
-                                            color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
+                                            color: brand.primary,
                                             letterSpacing: 0.3,
                                           ),
                                           overflow: TextOverflow.ellipsis,
@@ -406,13 +408,13 @@ class _IssueCardState extends State<IssueCard> {
                               children: [
                                 CircleAvatar(
                                   radius: 10,
-                                  backgroundColor: AppColors.primaryLight.withValues(alpha: 0.2),
+                                  backgroundColor: brand.primary.withValues(alpha: 0.16),
                                   child: Text(
                                     widget.issue.assignedNama.isNotEmpty ? widget.issue.assignedNama[0].toUpperCase() : '?',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.primary,
+                                      color: brand.primary,
                                     ),
                                   ),
                                 ),

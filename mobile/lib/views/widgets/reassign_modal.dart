@@ -109,10 +109,10 @@ class _ReassignModalState extends ConsumerState<ReassignModal> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.3) : AppColors.primaryContainer,
+                  color: AppColors.getPrimaryContainer(context),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary, size: 20),
+                child: Icon(Icons.person_add_alt_1_rounded, color: AppColors.getPrimary(context), size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(

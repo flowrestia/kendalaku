@@ -70,12 +70,13 @@ class KendalaKuApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final themeStyle = ref.watch(themeStyleProvider);
 
     return MaterialApp.router(
       title: 'KendalaKu',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      theme: AppTheme.getTheme(style: themeStyle, brightness: Brightness.light),
+      darkTheme: AppTheme.getTheme(style: themeStyle, brightness: Brightness.dark),
       themeMode: themeMode,
       routerConfig: router,
     );

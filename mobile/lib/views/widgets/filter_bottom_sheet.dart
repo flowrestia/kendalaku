@@ -16,6 +16,10 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
   String? _selectedStatus;
   String? _selectedPrioritas;
   int? _selectedCategory;
+  dynamic _selectedAssignedTo; // null, 'unassigned', 'me', atau int
+  String? _selectedAssignedLabel;
+  String _sortBy = 'created_at';
+  String _order = 'desc';
   bool? _isOverdue;
   bool? _isArchived;
   String? _fromDate;
@@ -24,6 +28,22 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
   final List<String> _statuses = ['baru', 'sedang_diproses', 'menunggu_informasi', 'selesai', 'ditolak'];
   final List<String> _prioritasList = ['rendah', 'sedang', 'tinggi', 'kritis'];
 
+  static const List<Map<String, String>> _sortPresets = [
+    {'key': 'terbaru', 'label': 'Terbaru', 'sortBy': 'created_at', 'order': 'desc'},
+    {'key': 'terlama', 'label': 'Terlama', 'sortBy': 'created_at', 'order': 'asc'},
+    {'key': 'tenggat', 'label': 'Tenggat terdekat', 'sortBy': 'tenggat_at', 'order': 'asc'},
+    {'key': 'prioritas', 'label': 'Prioritas tertinggi', 'sortBy': 'prioritas', 'order': 'desc'},
+    {'key': 'status', 'label': 'Status', 'sortBy': 'status', 'order': 'asc'},
+  ];
+
+  String get _currentSortPresetKey {
+    if (_sortBy == 'created_at' && _order == 'asc') return 'terlama';
+    if (_sortBy == 'tenggat_at') return 'tenggat';
+    if (_sortBy == 'prioritas') return 'prioritas';
+    if (_sortBy == 'status') return 'status';
+    return 'terbaru';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -31,6 +51,10 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
     _selectedStatus = filter.status;
     _selectedPrioritas = filter.prioritas;
     _selectedCategory = filter.categoryId;
+    _selectedAssignedTo = filter.assignedTo;
+    _selectedAssignedLabel = filter.assignedToLabel;
+    _sortBy = filter.sortBy;
+    _order = filter.order;
     _isOverdue = filter.isOverdue;
     _isArchived = filter.isArchived;
     _fromDate = filter.from;
@@ -61,7 +85,9 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final categoriesAsync = ref.watch(categoriesProvider);
+    final usersAsync = ref.watch(usersListProvider);
     final isDark = AppColors.isDark(context);
+    final brand = AppColors.brand(context);
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -90,9 +116,12 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Filter Kendala Pesanan',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.getTextMain(context)),
+                Expanded(
+                  child: Text(
+                    'Filter Kendala Pesanan',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.getTextMain(context)),
+                  ),
                 ),
                 TextButton(
                   onPressed: () {
@@ -100,6 +129,10 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                       _selectedStatus = null;
                       _selectedPrioritas = null;
                       _selectedCategory = null;
+                      _selectedAssignedTo = null;
+                      _selectedAssignedLabel = null;
+                      _sortBy = 'created_at';
+                      _order = 'desc';
                       _isOverdue = null;
                       _isArchived = null;
                       _fromDate = null;
@@ -215,7 +248,7 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                 ),
                 Switch(
                   value: _isArchived ?? false,
-                  activeThumbColor: AppColors.primary,
+                  activeThumbColor: AppColors.getPrimary(context),
                   onChanged: (val) {
                     setState(() => _isArchived = val ? true : null);
                   },
@@ -282,6 +315,138 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
               loading: () => const LinearProgressIndicator(),
               error: (_, _) => const SizedBox(),
             ),
+            const SizedBox(height: 16),
+
+            // Petugas Dropdown
+            Text('Petugas', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: brand.textMuted)),
+            const SizedBox(height: 8),
+            usersAsync.when(
+              data: (users) {
+                final validValues = <String>{'all', 'unassigned', ...users.map((u) => 'user:${u.id}')};
+                String currentVal = 'all';
+                if (_selectedAssignedTo == 'unassigned') {
+                  currentVal = 'unassigned';
+                } else if (_selectedAssignedTo is int && validValues.contains('user:$_selectedAssignedTo')) {
+                  currentVal = 'user:$_selectedAssignedTo';
+                }
+
+                return DropdownButtonFormField<String>(
+                  key: const Key('filter_assigned_dropdown'),
+                  initialValue: currentVal,
+                  isExpanded: true,
+                  dropdownColor: brand.surface,
+                  items: [
+                    DropdownMenuItem(
+                      value: 'all',
+                      child: Text('Semua Petugas', style: TextStyle(color: brand.textMain)),
+                    ),
+                    DropdownMenuItem(
+                      value: 'unassigned',
+                      child: Text('Belum Ditugaskan', style: TextStyle(color: brand.textMain)),
+                    ),
+                    ...users.map(
+                      (u) => DropdownMenuItem(
+                        value: 'user:${u.id}',
+                        child: Text(
+                          u.nama,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: brand.textMain),
+                        ),
+                      ),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    setState(() {
+                      if (val == null || val == 'all') {
+                        _selectedAssignedTo = null;
+                        _selectedAssignedLabel = null;
+                      } else if (val == 'unassigned') {
+                        _selectedAssignedTo = 'unassigned';
+                        _selectedAssignedLabel = 'Belum Ditugaskan';
+                      } else if (val.startsWith('user:')) {
+                        final id = int.tryParse(val.substring(5));
+                        _selectedAssignedTo = id;
+                        _selectedAssignedLabel = users.where((u) => u.id == id).map((u) => u.nama).firstOrNull;
+                      }
+                    });
+                  },
+                );
+              },
+              loading: () => const LinearProgressIndicator(),
+              error: (_, _) => DropdownButtonFormField<String>(
+                key: const Key('filter_assigned_dropdown'),
+                initialValue: _selectedAssignedTo == 'unassigned' ? 'unassigned' : 'all',
+                isExpanded: true,
+                dropdownColor: brand.surface,
+                items: [
+                  DropdownMenuItem(value: 'all', child: Text('Semua Petugas', style: TextStyle(color: brand.textMain))),
+                  DropdownMenuItem(value: 'unassigned', child: Text('Belum Ditugaskan', style: TextStyle(color: brand.textMain))),
+                ],
+                onChanged: (val) {
+                  setState(() {
+                    _selectedAssignedTo = val == 'unassigned' ? 'unassigned' : null;
+                    _selectedAssignedLabel = val == 'unassigned' ? 'Belum Ditugaskan' : null;
+                  });
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Urutkan Dropdown + Toggle Arah
+            Text('Urutkan', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: brand.textMuted)),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    key: const Key('filter_sort_dropdown'),
+                    initialValue: _currentSortPresetKey,
+                    isExpanded: true,
+                    dropdownColor: brand.surface,
+                    items: _sortPresets
+                        .map(
+                          (preset) => DropdownMenuItem<String>(
+                            value: preset['key'],
+                            child: Text(
+                              preset['label']!,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: brand.textMain),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (val) {
+                      if (val == null) return;
+                      final match = _sortPresets.firstWhere((p) => p['key'] == val);
+                      setState(() {
+                        _sortBy = match['sortBy']!;
+                        _order = match['order']!;
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: _order == 'asc' ? 'Urutan Naik (ASC)' : 'Urutan Turun (DESC)',
+                  child: OutlinedButton.icon(
+                    key: const Key('filter_sort_order_toggle'),
+                    onPressed: () {
+                      setState(() {
+                        _order = _order == 'asc' ? 'desc' : 'asc';
+                      });
+                    },
+                    icon: Icon(
+                      _order == 'asc' ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+                      size: 16,
+                    ),
+                    label: Text(_order == 'asc' ? 'Naik' : 'Turun'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 24),
 
             // Terapkan Button
@@ -294,6 +459,10 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                     status: _selectedStatus,
                     prioritas: _selectedPrioritas,
                     categoryId: _selectedCategory,
+                    assignedTo: _selectedAssignedTo,
+                    assignedToLabel: _selectedAssignedLabel,
+                    sortBy: _sortBy,
+                    order: _order,
                     isOverdue: _isOverdue,
                     isArchived: _isArchived,
                     from: _fromDate,
@@ -301,6 +470,7 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                     clearStatus: _selectedStatus == null,
                     clearPrioritas: _selectedPrioritas == null,
                     clearCategory: _selectedCategory == null,
+                    clearAssigned: _selectedAssignedTo == null,
                     clearOverdue: _isOverdue == null,
                     clearArchived: _isArchived == null,
                     clearFrom: _fromDate == null,

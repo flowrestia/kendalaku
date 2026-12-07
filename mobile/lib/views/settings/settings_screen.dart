@@ -283,10 +283,13 @@ class SettingsScreen extends ConsumerWidget {
                                 clipBehavior: Clip.antiAlias,
                                 child: ListTile(
                                   leading: CircleAvatar(
-                                    backgroundColor: u.isAdmin ? AppColors.primary : AppColors.accentTeal,
+                                    backgroundColor: u.isAdmin ? AppColors.getPrimary(context) : AppColors.accentTeal,
                                     child: Text(
                                       u.nama.isNotEmpty ? u.nama[0].toUpperCase() : '?',
-                                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        color: u.isAdmin ? AppColors.getOnPrimary(context) : Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                   title: Text(u.nama, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
@@ -294,7 +297,7 @@ class SettingsScreen extends ConsumerWidget {
                                   trailing: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: (u.isAdmin ? AppColors.primary : AppColors.accentTeal).withValues(alpha: 0.1),
+                                      color: (u.isAdmin ? AppColors.getPrimary(context) : AppColors.accentTeal).withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
@@ -302,7 +305,7 @@ class SettingsScreen extends ConsumerWidget {
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.bold,
-                                        color: u.isAdmin ? AppColors.primary : AppColors.accentTeal,
+                                        color: u.isAdmin ? AppColors.getPrimary(context) : AppColors.accentTeal,
                                       ),
                                     ),
                                   ),
@@ -407,7 +410,7 @@ class SettingsScreen extends ConsumerWidget {
                                     children: [
                                       Text(
                                         act.kodeKendala,
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primary),
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.getPrimary(context)),
                                       ),
                                       Text(
                                         DateUtil.formatShort(act.createdAt),
@@ -527,6 +530,7 @@ class SettingsScreen extends ConsumerWidget {
     final authState = ref.watch(authProvider);
     final user = authState.user;
     final isDark = AppColors.isDark(context);
+    final brand = AppColors.brand(context);
 
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),
@@ -534,40 +538,32 @@ class SettingsScreen extends ConsumerWidget {
         title: Text(
           'Pengaturan & Profil',
           style: TextStyle(
-            color: AppColors.getTextMain(context),
+            color: brand.appBarForeground,
             fontWeight: FontWeight.bold,
           ),
         ),
+        flexibleSpace: brand.useCourtsideIllustrations
+            ? const Align(
+                alignment: Alignment.bottomCenter,
+                child: CourtsideHeaderStripes(height: 4),
+              )
+            : null,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            // Profile Card (Learnova LMS style)
+            // Profile Card
             AppCard(
               padding: const EdgeInsets.all(22),
               child: Row(
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: AppColors.heroGradient,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.25),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        user != null && user.nama.isNotEmpty ? user.nama[0].toUpperCase() : 'U',
-                        style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800),
-                      ),
-                    ),
+                  AppAvatar(
+                    initial: user != null && user.nama.isNotEmpty ? user.nama[0].toUpperCase() : 'U',
+                    size: 64,
+                    fontSize: 26,
+                    gradient: brand.heroGradient,
+                    foregroundColor: Colors.white,
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -587,12 +583,20 @@ class SettingsScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                           decoration: BoxDecoration(
-                            color: isDark ? AppColors.primary.withValues(alpha: 0.25) : const Color(0xFFEEECFB),
+                            color: brand.useCourtsideIllustrations
+                                ? brand.lightPink
+                                : (isDark ? brand.primary.withValues(alpha: 0.25) : brand.primaryContainer),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Text(
                             user?.role.toUpperCase() ?? 'PETUGAS',
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: brand.useCourtsideIllustrations
+                                  ? brand.sidebarActiveFg
+                                  : brand.primary,
+                            ),
                           ),
                         ),
                       ],
@@ -624,7 +628,7 @@ class SettingsScreen extends ConsumerWidget {
                       key: const Key('settings_change_password_tile'),
                       leading: PastelIconBox(
                         icon: Icons.lock_reset_rounded,
-                        color: AppColors.primary,
+                        color: AppColors.getPrimary(context),
                         size: 38,
                         iconSize: 20,
                       ),
@@ -639,7 +643,7 @@ class SettingsScreen extends ConsumerWidget {
                       ListTile(
                         leading: PastelIconBox(
                           icon: Icons.category_rounded,
-                          color: AppColors.primary,
+                          color: AppColors.getPrimary(context),
                           size: 38,
                           iconSize: 20,
                         ),
@@ -692,7 +696,7 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       PastelIconBox(
                         icon: Icons.palette_outlined,
-                        color: AppColors.primary,
+                        color: AppColors.getPrimary(context),
                         size: 38,
                         iconSize: 20,
                       ),
@@ -745,6 +749,71 @@ class SettingsScreen extends ConsumerWidget {
                           selected: {currentTheme},
                           onSelectionChanged: (newSelection) {
                             ref.read(themeModeProvider.notifier).setThemeMode(newSelection.first);
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  Divider(height: 1, color: AppColors.getCardBorder(context).withValues(alpha: 0.6)),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      PastelIconBox(
+                        icon: Icons.style_outlined,
+                        color: AppColors.getPrimary(context),
+                        size: 38,
+                        iconSize: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Gaya Warna',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: AppColors.getTextMain(context),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Pilih palet Indigo klasik atau Courtside hijau-pink',
+                              style: TextStyle(fontSize: 12, color: AppColors.getTextMuted(context)),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Consumer(
+                    builder: (context, ref, child) {
+                      final currentStyle = ref.watch(themeStyleProvider);
+                      return SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<AppThemeStyle>(
+                          key: const Key('theme_style_segmented_button'),
+                          segments: const [
+                            ButtonSegment(
+                              value: AppThemeStyle.indigo,
+                              icon: Icon(Icons.auto_awesome_outlined, size: 16),
+                              label: Text('Indigo', maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
+                            ButtonSegment(
+                              value: AppThemeStyle.courtside,
+                              icon: Icon(Icons.local_florist_outlined, size: 16),
+                              label: Text('Courtside', maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
+                          ],
+                          selected: {currentStyle},
+                          onSelectionChanged: (newSelection) {
+                            ref.read(themeStyleProvider.notifier).setThemeStyle(newSelection.first);
                           },
                         ),
                       );
