@@ -30,16 +30,25 @@ func NewService(repo *mysql.Repository, tokenMaker *jwt.TokenMaker, jwtExpiry in
 	}
 }
 
+var (
+	ErrDuplicateEmail = errors.New("email sudah terdaftar, gunakan email lain")
+	ErrUserNotFound   = errors.New("pengguna tidak ditemukan")
+)
+
 // ---------------- AUTH SERVICE ----------------
 
 func (s *Service) Login(req domain.LoginRequest) (*domain.LoginResponse, error) {
-	user, err := s.repo.GetUserByEmail(req.Email)
+	user, err := s.repo.GetUserByEmail(strings.ToLower(strings.TrimSpace(req.Email)))
 	if err != nil {
 		return nil, errors.New("email atau kata sandi tidak sesuai")
 	}
 
 	if !hash.CheckPassword(req.Password, user.PasswordHash) {
 		return nil, errors.New("email atau kata sandi tidak sesuai")
+	}
+
+	if !user.Aktif {
+		return nil, errors.New("akun Anda sedang dinonaktifkan. Silakan hubungi admin")
 	}
 
 	token, err := s.tokenMaker.GenerateToken(user.ID, user.Email, user.Nama, user.Role, s.jwtExpiry)
@@ -53,12 +62,20 @@ func (s *Service) Login(req domain.LoginRequest) (*domain.LoginResponse, error) 
 	}, nil
 }
 
+func (s *Service) IsUserActive(userID uint64) (bool, error) {
+	user, err := s.repo.GetUserByID(userID)
+	if err != nil {
+		return false, err
+	}
+	return user.Aktif, nil
+}
+
 func (s *Service) GetUserProfile(userID uint64) (*domain.User, error) {
 	return s.repo.GetUserByID(userID)
 }
 
-func (s *Service) GetAllUsers() ([]domain.User, error) {
-	users, err := s.repo.GetAllUsers()
+func (s *Service) GetAllUsers(onlyActive bool) ([]domain.User, error) {
+	users, err := s.repo.GetAllUsers(onlyActive)
 	if err != nil {
 		return nil, err
 	}
@@ -66,6 +83,97 @@ func (s *Service) GetAllUsers() ([]domain.User, error) {
 		users = make([]domain.User, 0)
 	}
 	return users, nil
+}
+
+func (s *Service) CreateUser(req domain.CreateUserRequest) (*domain.User, error) {
+	email := strings.ToLower(strings.TrimSpace(req.Email))
+	if existing, err := s.repo.GetUserByEmail(email); err == nil && existing != nil {
+		return nil, ErrDuplicateEmail
+	}
+
+	pwHash, err := hash.HashPassword(req.Password)
+	if err != nil {
+		return nil, fmt.Errorf("gagal memproses enkripsi kata sandi: %w", err)
+	}
+
+	user := &domain.User{
+		Nama:         strings.TrimSpace(req.Nama),
+		Email:        email,
+		PasswordHash: pwHash,
+		Role:         req.Role,
+		Aktif:        true,
+	}
+
+	id, err := s.repo.CreateUser(user)
+	if err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "duplicate") {
+			return nil, ErrDuplicateEmail
+		}
+		return nil, fmt.Errorf("gagal menambahkan pengguna: %w", err)
+	}
+	return s.repo.GetUserByID(id)
+}
+
+func (s *Service) UpdateUser(targetID, currentAdminID uint64, req domain.UpdateUserRequest) (*domain.User, error) {
+	existing, err := s.repo.GetUserByID(targetID)
+	if err != nil || existing == nil {
+		return nil, ErrUserNotFound
+	}
+
+	if targetID == currentAdminID && req.Role != domain.RoleAdmin {
+		return nil, errors.New("Anda tidak dapat menurunkan role akun Anda sendiri")
+	}
+
+	if existing.Role == domain.RoleAdmin && existing.Aktif && req.Role != domain.RoleAdmin {
+		activeAdmins, err := s.repo.CountActiveAdmins()
+		if err == nil && activeAdmins <= 1 {
+			return nil, errors.New("tidak dapat menurunkan role admin aktif terakhir")
+		}
+	}
+
+	if err := s.repo.UpdateUser(targetID, strings.TrimSpace(req.Nama), req.Role); err != nil {
+		return nil, fmt.Errorf("gagal memperbarui data pengguna: %w", err)
+	}
+	return s.repo.GetUserByID(targetID)
+}
+
+func (s *Service) SetUserActive(targetID, currentAdminID uint64, aktif bool) (*domain.User, error) {
+	existing, err := s.repo.GetUserByID(targetID)
+	if err != nil || existing == nil {
+		return nil, ErrUserNotFound
+	}
+
+	if targetID == currentAdminID && !aktif {
+		return nil, errors.New("Anda tidak dapat menonaktifkan akun Anda sendiri")
+	}
+
+	if existing.Role == domain.RoleAdmin && existing.Aktif && !aktif {
+		activeAdmins, err := s.repo.CountActiveAdmins()
+		if err == nil && activeAdmins <= 1 {
+			return nil, errors.New("tidak dapat menonaktifkan admin aktif terakhir")
+		}
+	}
+
+	if err := s.repo.SetUserActive(targetID, aktif); err != nil {
+		return nil, fmt.Errorf("gagal mengubah status aktif pengguna: %w", err)
+	}
+	return s.repo.GetUserByID(targetID)
+}
+
+func (s *Service) AdminResetPassword(targetID uint64, req domain.AdminResetPasswordRequest) error {
+	if len(req.PasswordBaru) < 8 {
+		return errors.New("kata sandi baru minimal 8 karakter")
+	}
+	existing, err := s.repo.GetUserByID(targetID)
+	if err != nil || existing == nil {
+		return ErrUserNotFound
+	}
+
+	newHash, err := hash.HashPassword(req.PasswordBaru)
+	if err != nil {
+		return fmt.Errorf("gagal memproses enkripsi kata sandi: %w", err)
+	}
+	return s.repo.UpdateUserPassword(targetID, newHash)
 }
 
 func (s *Service) ChangePassword(userID uint64, req domain.ChangePasswordRequest) error {
@@ -194,6 +302,16 @@ func (s *Service) CreateIssue(req domain.CreateIssueRequest, creatorID uint64) (
 		return nil, errors.New("kategori masalah sedang nonaktif dan tidak dapat digunakan")
 	}
 
+	if req.AssignedTo != nil && *req.AssignedTo > 0 {
+		assignee, err := s.repo.GetUserByID(*req.AssignedTo)
+		if err != nil || assignee == nil {
+			return nil, errors.New("petugas yang ditugaskan tidak ditemukan")
+		}
+		if !assignee.Aktif {
+			return nil, errors.New("tidak dapat menugaskan kendala ke pengguna yang sedang nonaktif")
+		}
+	}
+
 	// 2. Hitung tenggat_at otomatis jika tidak dispesifikasikan (created_at + tenggat_jam kategori)
 	now := time.Now().UTC()
 	tenggatAt := now.Add(time.Duration(category.TenggatJam) * time.Hour)
@@ -291,6 +409,16 @@ func (s *Service) UpdateIssue(id uint64, req domain.UpdateIssueRequest, userRole
 
 	if existing.Status == domain.StatusSelesai || existing.Status == domain.StatusDitolak {
 		return nil, errors.New("kendala berstatus selesai atau ditolak tidak dapat diubah lagi")
+	}
+
+	if req.AssignedTo != nil && *req.AssignedTo > 0 {
+		assignee, err := s.repo.GetUserByID(*req.AssignedTo)
+		if err != nil || assignee == nil {
+			return nil, errors.New("petugas yang ditugaskan tidak ditemukan")
+		}
+		if !assignee.Aktif {
+			return nil, errors.New("tidak dapat menugaskan kendala ke pengguna yang sedang nonaktif")
+		}
 	}
 
 	if err := s.repo.UpdateIssue(id, &req); err != nil {
@@ -970,6 +1098,9 @@ func (s *Service) ReassignIssue(issueID, currentAdminID uint64, req domain.Reass
 	}
 	if targetUser.Role != domain.RolePetugas {
 		return nil, errors.New("kendala hanya dapat dialihkan ke pengguna dengan role petugas")
+	}
+	if !targetUser.Aktif {
+		return nil, errors.New("kendala tidak dapat dialihkan ke petugas yang sedang nonaktif")
 	}
 
 	// Dapatkan nama petugas lama

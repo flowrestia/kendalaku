@@ -24,6 +24,17 @@ func NewHandler(svc *service.Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+func (h *Handler) HasService() bool {
+	return h != nil && h.svc != nil
+}
+
+func (h *Handler) IsUserActive(userID uint64) (bool, error) {
+	if h == nil || h.svc == nil {
+		return true, nil
+	}
+	return h.svc.IsUserActive(userID)
+}
+
 func (h *Handler) getClaims(c *gin.Context) *jwt.Claims {
 	val, ok := c.Get(middleware.AuthorizationPayloadKey)
 	if !ok {
@@ -68,13 +79,120 @@ func (h *Handler) GetMe(c *gin.Context) {
 }
 
 func (h *Handler) GetUsers(c *gin.Context) {
-	users, err := h.svc.GetAllUsers()
+	onlyActive := c.Query("aktif") == "true"
+	users, err := h.svc.GetAllUsers(onlyActive)
 	if err != nil {
 		log.Printf("[ERROR] GetUsers: %v", err)
 		response.InternalServerError(c, "Gagal mengambil daftar pengguna")
 		return
 	}
 	response.Success(c, http.StatusOK, users)
+}
+
+func (h *Handler) CreateUser(c *gin.Context) {
+	var req domain.CreateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", response.FormatValidationError(err))
+		return
+	}
+
+	user, err := h.svc.CreateUser(req)
+	if err != nil {
+		if errors.Is(err, service.ErrDuplicateEmail) {
+			response.Error(c, http.StatusUnprocessableEntity, "DUPLICATE_EMAIL", err.Error())
+			return
+		}
+		log.Printf("[ERROR] CreateUser: %v", err)
+		response.InternalServerError(c, "Gagal menambahkan pengguna baru")
+		return
+	}
+	response.Success(c, http.StatusCreated, user)
+}
+
+func (h *Handler) UpdateUser(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID pengguna tidak valid")
+		return
+	}
+
+	var req domain.UpdateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", response.FormatValidationError(err))
+		return
+	}
+
+	claims := h.getClaims(c)
+	var adminID uint64
+	if claims != nil {
+		adminID = claims.UserID
+	}
+
+	user, err := h.svc.UpdateUser(id, adminID, req)
+	if err != nil {
+		if errors.Is(err, service.ErrUserNotFound) {
+			response.NotFound(c, err.Error())
+			return
+		}
+		response.Error(c, http.StatusUnprocessableEntity, "BUSINESS_RULE_ERROR", err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, user)
+}
+
+func (h *Handler) SetUserActive(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID pengguna tidak valid")
+		return
+	}
+
+	var req domain.UpdateUserActiveRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", response.FormatValidationError(err))
+		return
+	}
+
+	claims := h.getClaims(c)
+	var adminID uint64
+	if claims != nil {
+		adminID = claims.UserID
+	}
+
+	user, err := h.svc.SetUserActive(id, adminID, req.Aktif)
+	if err != nil {
+		if errors.Is(err, service.ErrUserNotFound) {
+			response.NotFound(c, err.Error())
+			return
+		}
+		response.Error(c, http.StatusUnprocessableEntity, "BUSINESS_RULE_ERROR", err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, user)
+}
+
+func (h *Handler) AdminResetPassword(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID pengguna tidak valid")
+		return
+	}
+
+	var req domain.AdminResetPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", response.FormatValidationError(err))
+		return
+	}
+
+	if err := h.svc.AdminResetPassword(id, req); err != nil {
+		if errors.Is(err, service.ErrUserNotFound) {
+			response.NotFound(c, err.Error())
+			return
+		}
+		response.Error(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, gin.H{"message": "Kata sandi pengguna berhasil direset"})
 }
 
 func (h *Handler) ChangePassword(c *gin.Context) {

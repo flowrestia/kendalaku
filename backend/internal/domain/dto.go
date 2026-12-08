@@ -20,6 +20,27 @@ type ChangePasswordRequest struct {
 	PasswordBaru string `json:"password_baru" binding:"required,min=8"`
 }
 
+// Manajemen Petugas / User (Admin Only)
+type CreateUserRequest struct {
+	Nama     string `json:"nama" binding:"required,min=2,max=100"`
+	Email    string `json:"email" binding:"required,email,max=191"`
+	Role     string `json:"role" binding:"required,oneof=admin petugas"`
+	Password string `json:"password" binding:"required,min=8"`
+}
+
+type UpdateUserRequest struct {
+	Nama string `json:"nama" binding:"required,min=2,max=100"`
+	Role string `json:"role" binding:"required,oneof=admin petugas"`
+}
+
+type UpdateUserActiveRequest struct {
+	Aktif bool `json:"aktif"`
+}
+
+type AdminResetPasswordRequest struct {
+	PasswordBaru string `json:"password_baru" binding:"required,min=8"`
+}
+
 
 // Request DTO Kategori
 type CategoryRequest struct {

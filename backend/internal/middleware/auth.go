@@ -19,6 +19,10 @@ const (
 )
 
 func AuthMiddleware(tokenMaker *jwt.TokenMaker) gin.HandlerFunc {
+	return AuthMiddlewareWithActiveCheck(tokenMaker, nil)
+}
+
+func AuthMiddlewareWithActiveCheck(tokenMaker *jwt.TokenMaker, activeChecker func(uint64) (bool, error)) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader(AuthorizationHeaderKey)
 		if len(authHeader) == 0 {
@@ -47,6 +51,15 @@ func AuthMiddleware(tokenMaker *jwt.TokenMaker) gin.HandlerFunc {
 			response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Token akses tidak sah atau telah kedaluwarsa")
 			c.Abort()
 			return
+		}
+
+		if activeChecker != nil {
+			active, checkErr := activeChecker(claims.UserID)
+			if checkErr != nil || !active {
+				response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Akun Anda sedang dinonaktifkan atau tidak lagi valid")
+				c.Abort()
+				return
+			}
 		}
 
 		c.Set(AuthorizationPayloadKey, claims)
