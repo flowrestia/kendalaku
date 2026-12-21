@@ -23,6 +23,19 @@ Jika terjadi kegagalan/error:
 
 ---
 
+## 0. Health Check
+
+### `GET /health` *(Publik)*
+- **Response `200 OK`**:
+  ```json
+  {
+    "status": "healthy",
+    "service": "KendalaKu API"
+  }
+  ```
+
+---
+
 ## 1. Autentikasi (`/api/v1/auth`)
 
 ### `POST /api/v1/auth/login`
@@ -111,10 +124,12 @@ Jika terjadi kegagalan/error:
   - `status` (`baru,sedang_diproses,...`)
   - `prioritas` (`rendah,sedang,tinggi,kritis`)
   - `category_id` (integer)
-  - `assigned_to` (user id)
-  - `from` & `to` (filter rentang tanggal `created_at`)
-  - `is_archived` (boolean, default false)
+  - `assigned_to` (user id, `"me"`, atau `"unassigned"` untuk kendala belum ditugaskan)
+  - `from` & `to` (filter rentang tanggal `created_at`, format `YYYY-MM-DD`)
+  - `is_archived` (boolean, default `false`)
   - `is_overdue` (boolean, filter kendala yang melewati tenggat)
+  - `sort_by` (opsional, whitelist: `created_at` [default], `tenggat_at`, `prioritas`, `status`, `kode_kendala`; nilai di luar daftar mengembalikan `400 BAD_REQUEST`)
+  - `order` (opsional: `desc` [default] atau `asc`; nilai di luar daftar mengembalikan `400 BAD_REQUEST`)
 - **Response Fields Termasuk Relasi (JOIN Tunggal & Konsisten)**:
   - `kode_pesanan` (string): Nomor invoice/kode pesanan terkait.
   - `nama_pelanggan` (string): Nama pemesan.
@@ -152,13 +167,15 @@ Jika terjadi kegagalan/error:
 ### `GET /api/v1/share/issues`
 - Menghasilkan ringkasan daftar kendala siap kirim ke WhatsApp (format teks *tebal* Markdown WA).
 - **Query Parameters**:
-  - Semua filter query pada `GET /issues` (`search`, `status`, `prioritas`, `category_id`, `assigned_to`, `from`, `to`, `is_overdue`). Khusus `assigned_to` mendukung nilai `"me"`.
+  - Semua filter query pada `GET /issues` (`search`, `status`, `prioritas`, `category_id`, `assigned_to`, `from`, `to`, `is_overdue`, `sort_by`, `order`). Khusus `assigned_to` mendukung nilai `"me"` dan `"unassigned"`.
   - `ids` (string, opsional): Daftar ID yang dipilih dipisah koma (contoh: `ids=1,2,5`).
   - `include_customer` (boolean, opsional, default `true`): Menyertakan nama pelanggan di samping kode pesanan. Jika `false`, hanya nomor pesanan yang tampil.
-- **Urutan Pengurutan (Sorting Bisnis)**:
-  1. Terlambat terlebih dahulu (`is_overdue = true`).
-  2. Prioritas tingkat keparahan (`kritis` > `tinggi` > `sedang` > `rendah`).
-  3. Tenggat waktu SLA terdekat (`tenggat_at` ASC).
+- **Urutan Pengurutan**:
+  - Jika `sort_by`/`order` dikirim, mengikuti pengurutan yang sama dengan `GET /issues` (whitelist).
+  - Jika tidak dikirim, menggunakan **Sorting Bisnis**:
+    1. Terlambat terlebih dahulu (`is_overdue = true`).
+    2. Prioritas tingkat keparahan (`kritis` > `tinggi` > `sedang` > `rendah`).
+    3. Tenggat waktu SLA terdekat (`tenggat_at` ASC).
 - **Pembatasan (Truncation)**: Maksimal 20 kendala per pesan. Jika total hasil > 20, ditambahkan baris `_+N kendala lainnya, lihat di aplikasi_` dan flag `truncated: true`.
 - **Response Data (`ShareTextResponse`)**:
   ```json
@@ -343,6 +360,8 @@ Jika terjadi kegagalan/error:
   ```
 
 ### `GET /api/v1/reports/export.csv?from=YYYY-MM-DD&to=YYYY-MM-DD`
+- Query params `from` dan `to` divalidasi dengan format `YYYY-MM-DD` (mengembalikan `400 BAD_REQUEST` jika tidak valid).
+- Sel yang diawali `=`, `+`, `-`, `@`, tab (`\t`), atau carriage return (`\r`) disanitasi dengan awalan apostrof (`'`) untuk mencegah CSV formula injection.
 - Mengembalikan file CSV streaming dengan header HTTP:
   - `Content-Disposition: attachment; filename=laporan_kendala.csv`
   - `Content-Type: text/csv; charset=utf-8`
