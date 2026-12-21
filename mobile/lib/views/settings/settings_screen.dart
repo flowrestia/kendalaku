@@ -653,6 +653,20 @@ class SettingsScreen extends ConsumerWidget {
                         onTap: () => context.push('/categories'),
                       ),
                       Divider(height: 1, indent: 68, color: AppColors.getCardBorder(context).withValues(alpha: 0.6)),
+                      ListTile(
+                        key: const Key('settings_manage_users_tile'),
+                        leading: PastelIconBox(
+                          icon: Icons.manage_accounts_rounded,
+                          color: AppColors.getPrimary(context),
+                          size: 38,
+                          iconSize: 20,
+                        ),
+                        title: const Text('Kelola Petugas', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        subtitle: const Text('Tambah, ubah role, aktifkan/nonaktifkan, dan reset sandi'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => context.push('/users'),
+                      ),
+                      Divider(height: 1, indent: 68, color: AppColors.getCardBorder(context).withValues(alpha: 0.6)),
                     ],
                     ListTile(
                       leading: PastelIconBox(

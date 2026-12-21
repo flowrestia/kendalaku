@@ -279,6 +279,12 @@ final usersListProvider = FutureProvider.autoDispose<List<User>>((ref) async {
   return repo.getUsers();
 });
 
+final activeUsersListProvider = Provider.autoDispose<AsyncValue<List<User>>>((ref) {
+  return ref.watch(usersListProvider).whenData(
+        (list) => list.where((u) => u.aktif).toList(),
+      );
+});
+
 // Single Issue Detail Provider
 final issueDetailProvider = FutureProvider.autoDispose.family<OrderIssue, int>((ref, id) async {
   final repo = ref.watch(repositoryProvider);

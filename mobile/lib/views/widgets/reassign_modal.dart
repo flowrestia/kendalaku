@@ -75,7 +75,7 @@ class _ReassignModalState extends ConsumerState<ReassignModal> {
 
   @override
   Widget build(BuildContext context) {
-    final usersAsync = ref.watch(usersListProvider);
+    final usersAsync = ref.watch(activeUsersListProvider);
     final isDark = AppColors.isDark(context);
 
     return Container(

@@ -85,7 +85,7 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final categoriesAsync = ref.watch(categoriesProvider);
-    final usersAsync = ref.watch(usersListProvider);
+    final usersAsync = ref.watch(activeUsersListProvider);
     final isDark = AppColors.isDark(context);
     final brand = AppColors.brand(context);
 

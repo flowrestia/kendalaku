@@ -128,7 +128,7 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
       }
     }
     if (_pendingAssignedToId != null && _selectedPetugas == null) {
-      final users = ref.read(usersListProvider).asData?.value;
+      final users = ref.read(activeUsersListProvider).asData?.value;
       final match = users?.where((u) => u.id == _pendingAssignedToId).firstOrNull;
       if (match != null) {
         _selectedPetugas = match;
@@ -217,7 +217,7 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
   Widget build(BuildContext context) {
     final ordersAsync = ref.watch(ordersProvider);
     final categoriesAsync = ref.watch(categoriesProvider);
-    final usersAsync = ref.watch(usersListProvider);
+    final usersAsync = ref.watch(activeUsersListProvider);
     _resolvePendingSelections();
 
     final isDark = AppColors.isDark(context);

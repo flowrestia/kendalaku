@@ -27,10 +27,59 @@ class KendalaRepository {
   }
 
   // Users: Petugas / Staf
-  Future<List<User>> getUsers() async {
-    final response = await apiClient.dio.get('/users');
+  Future<List<User>> getUsers({bool onlyActive = false}) async {
+    final response = await apiClient.dio.get(
+      '/users',
+      queryParameters: onlyActive ? {'aktif': 'true'} : null,
+    );
     final list = (response.data['data'] as List?) ?? const [];
     return list.map((e) => User.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  // Users Management (Admin Only)
+  Future<User> createUser({
+    required String nama,
+    required String email,
+    required String role,
+    required String password,
+  }) async {
+    final response = await apiClient.dio.post(
+      '/users',
+      data: {
+        'nama': nama,
+        'email': email,
+        'role': role,
+        'password': password,
+      },
+    );
+    return User.fromJson(response.data['data'] as Map<String, dynamic>);
+  }
+
+  Future<User> updateUser({
+    required int id,
+    required String nama,
+    required String role,
+  }) async {
+    final response = await apiClient.dio.put(
+      '/users/$id',
+      data: {'nama': nama, 'role': role},
+    );
+    return User.fromJson(response.data['data'] as Map<String, dynamic>);
+  }
+
+  Future<User> setUserActive({required int id, required bool aktif}) async {
+    final response = await apiClient.dio.patch(
+      '/users/$id/active',
+      data: {'aktif': aktif},
+    );
+    return User.fromJson(response.data['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> resetUserPassword({required int id, required String passwordBaru}) async {
+    await apiClient.dio.put(
+      '/users/$id/reset-password',
+      data: {'password_baru': passwordBaru},
+    );
   }
 
   // Categories

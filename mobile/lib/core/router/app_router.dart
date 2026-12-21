@@ -9,6 +9,7 @@ import '../../views/issues/issue_detail_screen.dart';
 import '../../views/issues/issue_wizard_screen.dart';
 import '../../views/issues/issues_list_screen.dart';
 import '../../views/reports/reports_screen.dart';
+import '../../views/settings/manage_users_screen.dart';
 import '../../views/settings/settings_screen.dart';
 import '../../views/shell/main_shell.dart';
 
@@ -84,6 +85,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/categories',
             builder: (context, state) => const ManageCategoriesScreen(),
+          ),
+          GoRoute(
+            path: '/users',
+            builder: (context, state) => const ManageUsersScreen(),
           ),
         ],
       ),

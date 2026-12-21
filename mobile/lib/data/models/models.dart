@@ -3,6 +3,7 @@ class User {
   final String nama;
   final String? email;
   final String role;
+  final bool aktif;
   final String? createdAt;
 
   User({
@@ -10,6 +11,7 @@ class User {
     required this.nama,
     this.email,
     required this.role,
+    this.aktif = true,
     this.createdAt,
   });
 
@@ -19,6 +21,7 @@ class User {
       nama: json['nama'] as String? ?? '',
       email: json['email'] as String?,
       role: json['role'] as String? ?? 'petugas',
+      aktif: json['aktif'] as bool? ?? true,
       createdAt: json['created_at'] as String?,
     );
   }
@@ -28,6 +31,7 @@ class User {
     'nama': nama,
     'email': email,
     'role': role,
+    'aktif': aktif,
     'created_at': createdAt,
   };
 
