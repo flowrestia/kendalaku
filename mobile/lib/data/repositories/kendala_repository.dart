@@ -27,10 +27,59 @@ class KendalaRepository {
   }
 
   // Users: Petugas / Staf
-  Future<List<User>> getUsers() async {
-    final response = await apiClient.dio.get('/users');
+  Future<List<User>> getUsers({bool onlyActive = false}) async {
+    final response = await apiClient.dio.get(
+      '/users',
+      queryParameters: onlyActive ? {'aktif': 'true'} : null,
+    );
     final list = (response.data['data'] as List?) ?? const [];
     return list.map((e) => User.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  // Users Management (Admin Only)
+  Future<User> createUser({
+    required String nama,
+    required String email,
+    required String role,
+    required String password,
+  }) async {
+    final response = await apiClient.dio.post(
+      '/users',
+      data: {
+        'nama': nama,
+        'email': email,
+        'role': role,
+        'password': password,
+      },
+    );
+    return User.fromJson(response.data['data'] as Map<String, dynamic>);
+  }
+
+  Future<User> updateUser({
+    required int id,
+    required String nama,
+    required String role,
+  }) async {
+    final response = await apiClient.dio.put(
+      '/users/$id',
+      data: {'nama': nama, 'role': role},
+    );
+    return User.fromJson(response.data['data'] as Map<String, dynamic>);
+  }
+
+  Future<User> setUserActive({required int id, required bool aktif}) async {
+    final response = await apiClient.dio.patch(
+      '/users/$id/active',
+      data: {'aktif': aktif},
+    );
+    return User.fromJson(response.data['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> resetUserPassword({required int id, required String passwordBaru}) async {
+    await apiClient.dio.put(
+      '/users/$id/reset-password',
+      data: {'password_baru': passwordBaru},
+    );
   }
 
   // Categories
@@ -53,17 +102,21 @@ class KendalaRepository {
     String? status,
     String? prioritas,
     int? categoryId,
-    dynamic assignedTo, // int atau "me"
+    dynamic assignedTo, // int, "me", atau "unassigned"
     String? from,
     String? to,
     bool? isArchived,
     bool? isOverdue,
+    String sortBy = 'created_at',
+    String order = 'desc',
     int page = 1,
     int limit = 20,
   }) async {
     final queryParams = <String, dynamic>{
       'page': page,
       'limit': limit,
+      'sort_by': sortBy,
+      'order': order,
     };
     if (search != null && search.isNotEmpty) queryParams['search'] = search;
     if (status != null && status.isNotEmpty) queryParams['status'] = status;
@@ -292,11 +345,13 @@ class KendalaRepository {
     String? status,
     String? prioritas,
     int? categoryId,
-    dynamic assignedTo, // int atau "me"
+    dynamic assignedTo, // int, "me", atau "unassigned"
     String? from,
     String? to,
     bool? isOverdue,
     List<int>? ids,
+    String? sortBy,
+    String? order,
     bool includeCustomer = true,
   }) async {
     final q = <String, dynamic>{
@@ -311,6 +366,8 @@ class KendalaRepository {
     if (to != null && to.isNotEmpty) q['to'] = to;
     if (isOverdue != null) q['is_overdue'] = isOverdue.toString();
     if (ids != null && ids.isNotEmpty) q['ids'] = ids.join(',');
+    if (sortBy != null && sortBy.isNotEmpty) q['sort_by'] = sortBy;
+    if (order != null && order.isNotEmpty) q['order'] = order;
 
     final response = await apiClient.dio.get(
       '/share/issues',

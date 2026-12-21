@@ -1,8 +1,350 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/icon_util.dart';
 
-/// Kartu standar dengan radius 18, border tipis, dan bayangan lembut Learnova
+/// Clipper lingkaran bergelombang (scalloped) untuk avatar bergaya Courtside
+class ScallopedCircleClipper extends CustomClipper<Path> {
+  final int lobes;
+  final double depthRatio;
+
+  const ScallopedCircleClipper({
+    this.lobes = 10,
+    this.depthRatio = 0.08,
+  });
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final outerRadius = math.min(cx, cy);
+    final innerRadius = outerRadius * (1 - depthRatio);
+    final step = (2 * math.pi) / lobes;
+
+    for (int i = 0; i < lobes; i++) {
+      final startAngle = i * step;
+      final midAngle = startAngle + step / 2;
+      final endAngle = (i + 1) * step;
+
+      final p0 = Offset(
+        cx + innerRadius * math.cos(startAngle),
+        cy + innerRadius * math.sin(startAngle),
+      );
+      final control = Offset(
+        cx + (outerRadius * 1.06) * math.cos(midAngle),
+        cy + (outerRadius * 1.06) * math.sin(midAngle),
+      );
+      final p1 = Offset(
+        cx + innerRadius * math.cos(endAngle),
+        cy + innerRadius * math.sin(endAngle),
+      );
+
+      if (i == 0) {
+        path.moveTo(p0.dx, p0.dy);
+      }
+      path.quadraticBezierTo(control.dx, control.dy, p1.dx, p1.dy);
+    }
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant ScallopedCircleClipper oldClipper) {
+    return oldClipper.lobes != lobes || oldClipper.depthRatio != depthRatio;
+  }
+}
+
+/// Clipper persegi panjang bergelombang lembut untuk Hero Card bergaya Courtside
+class ScallopedCardClipper extends CustomClipper<Path> {
+  final double waveDepth;
+  final double waveLength;
+
+  const ScallopedCardClipper({
+    this.waveDepth = 5.0,
+    this.waveLength = 26.0,
+  });
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    final w = size.width;
+    final h = size.height;
+    final r = 22.0;
+
+    path.moveTo(r, waveDepth);
+    // Sisi atas bergelombang
+    final topCount = math.max(4, ((w - 2 * r) / waveLength).round());
+    final topStep = (w - 2 * r) / topCount;
+    for (int i = 0; i < topCount; i++) {
+      final x0 = r + i * topStep;
+      final xMid = x0 + topStep / 2;
+      final x1 = x0 + topStep;
+      path.quadraticBezierTo(xMid, -waveDepth * 0.4, x1, waveDepth);
+    }
+    path.quadraticBezierTo(w - waveDepth, waveDepth, w - waveDepth, r);
+
+    // Sisi kanan bergelombang
+    final sideCount = math.max(3, ((h - 2 * r) / waveLength).round());
+    final sideStep = (h - 2 * r) / sideCount;
+    for (int i = 0; i < sideCount; i++) {
+      final y0 = r + i * sideStep;
+      final yMid = y0 + sideStep / 2;
+      final y1 = y0 + sideStep;
+      path.quadraticBezierTo(w + waveDepth * 0.4, yMid, w - waveDepth, y1);
+    }
+    path.quadraticBezierTo(w - waveDepth, h - waveDepth, w - r, h - waveDepth);
+
+    // Sisi bawah bergelombang
+    for (int i = 0; i < topCount; i++) {
+      final x0 = w - r - i * topStep;
+      final xMid = x0 - topStep / 2;
+      final x1 = x0 - topStep;
+      path.quadraticBezierTo(xMid, h + waveDepth * 0.4, x1, h - waveDepth);
+    }
+    path.quadraticBezierTo(waveDepth, h - waveDepth, waveDepth, h - r);
+
+    // Sisi kiri bergelombang
+    for (int i = 0; i < sideCount; i++) {
+      final y0 = h - r - i * sideStep;
+      final yMid = y0 - sideStep / 2;
+      final y1 = y0 - sideStep;
+      path.quadraticBezierTo(-waveDepth * 0.4, yMid, waveDepth, y1);
+    }
+    path.quadraticBezierTo(waveDepth, waveDepth, r, waveDepth);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant ScallopedCardClipper oldClipper) {
+    return oldClipper.waveDepth != waveDepth || oldClipper.waveLength != waveLength;
+  }
+}
+
+/// Hiasan garis-garis tipis hijau-pink bergaya Courtside (tidak mempengaruhi layout)
+class CourtsideHeaderStripes extends StatelessWidget {
+  final double height;
+  final BorderRadius? borderRadius;
+
+  const CourtsideHeaderStripes({
+    super.key,
+    this.height = 5,
+    this.borderRadius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = AppColors.brand(context);
+    return IgnorePointer(
+      child: ClipRRect(
+        borderRadius: borderRadius ?? BorderRadius.zero,
+        child: SizedBox(
+          width: double.infinity,
+          height: height,
+          child: CustomPaint(
+            painter: _CourtsideStripePainter(
+              primaryColor: brand.stripePrimary,
+              secondaryColor: brand.stripeSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CourtsideStripePainter extends CustomPainter {
+  final Color primaryColor;
+  final Color secondaryColor;
+
+  _CourtsideStripePainter({
+    required this.primaryColor,
+    required this.secondaryColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stripeWidth = 14.0;
+    final count = (size.width / stripeWidth).ceil() + 1;
+    final paint = Paint()..style = PaintingStyle.fill;
+
+    for (int i = 0; i < count; i++) {
+      paint.color = i.isEven
+          ? primaryColor.withValues(alpha: 0.78)
+          : secondaryColor.withValues(alpha: 0.85);
+      canvas.drawRect(
+        Rect.fromLTWH(i * stripeWidth, 0, stripeWidth, size.height),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CourtsideStripePainter oldDelegate) {
+    return oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.secondaryColor != secondaryColor;
+  }
+}
+
+/// Ilustrasi sederhana bunga/hati buatan sendiri untuk Empty State & Halaman Error Courtside
+class CourtsideBotanicalIllustration extends StatelessWidget {
+  final bool useHeart;
+  final double size;
+
+  const CourtsideBotanicalIllustration({
+    super.key,
+    this.useHeart = false,
+    this.size = 84,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = AppColors.brand(context);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _CourtsideBotanicalPainter(
+          primary: brand.primary,
+          secondary: brand.secondary,
+          lightPink: brand.lightPink,
+          accentPink: brand.accentPink,
+          useHeart: useHeart,
+        ),
+      ),
+    );
+  }
+}
+
+class _CourtsideBotanicalPainter extends CustomPainter {
+  final Color primary;
+  final Color secondary;
+  final Color lightPink;
+  final Color accentPink;
+  final bool useHeart;
+
+  _CourtsideBotanicalPainter({
+    required this.primary,
+    required this.secondary,
+    required this.lightPink,
+    required this.accentPink,
+    required this.useHeart,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final r = size.width * 0.44;
+
+    // Latar lingkaran pastel pink muda
+    final bgPaint = Paint()..color = lightPink.withValues(alpha: 0.45);
+    canvas.drawCircle(Offset(cx, cy), r, bgPaint);
+
+    // Garis tepi tipis hijau sage
+    final borderPaint = Paint()
+      ..color = secondary.withValues(alpha: 0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    canvas.drawCircle(Offset(cx, cy), r, borderPaint);
+
+    if (useHeart) {
+      final heartPaint = Paint()..color = primary;
+      final w = size.width * 0.46;
+      final h = size.height * 0.42;
+      final topY = cy - h * 0.35;
+      final path = Path()
+        ..moveTo(cx, topY + h * 0.32)
+        ..cubicTo(cx - w * 0.45, topY - h * 0.2, cx - w * 0.85, topY + h * 0.35, cx, topY + h)
+        ..cubicTo(cx + w * 0.85, topY + h * 0.35, cx + w * 0.45, topY - h * 0.2, cx, topY + h * 0.32)
+        ..close();
+      canvas.drawPath(path, heartPaint);
+
+      // Aksesoris bintang kecil pink di kanan atas
+      final dotPaint = Paint()..color = accentPink;
+      canvas.drawCircle(Offset(cx + r * 0.52, cy - r * 0.46), 4, dotPaint);
+    } else {
+      // 5 kelopak bunga bergaya Courtside
+      final petalPaint = Paint()..color = primary;
+      final petalDist = size.width * 0.14;
+      final petalRadius = size.width * 0.125;
+      for (int i = 0; i < 5; i++) {
+        final angle = (i * 2 * math.pi / 5) - math.pi / 2;
+        final px = cx + petalDist * math.cos(angle);
+        final py = cy + petalDist * math.sin(angle);
+        canvas.drawCircle(Offset(px, py), petalRadius, petalPaint);
+      }
+      // Putik bunga warna pink aksen
+      final centerPaint = Paint()..color = accentPink;
+      canvas.drawCircle(Offset(cx, cy), size.width * 0.105, centerPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CourtsideBotanicalPainter oldDelegate) {
+    return oldDelegate.primary != primary ||
+        oldDelegate.accentPink != accentPink ||
+        oldDelegate.useHeart != useHeart;
+  }
+}
+
+/// Avatar pengguna yang otomatis berbentuk scalloped (bergelombang) pada tema Courtside
+class AppAvatar extends StatelessWidget {
+  final String initial;
+  final double size;
+  final double fontSize;
+  final Gradient? gradient;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
+
+  const AppAvatar({
+    super.key,
+    required this.initial,
+    this.size = 36,
+    this.fontSize = 14,
+    this.gradient,
+    this.backgroundColor,
+    this.foregroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = AppColors.brand(context);
+    final bg = backgroundColor ?? brand.primary.withValues(alpha: 0.15);
+    final fg = foregroundColor ?? (gradient != null ? brand.onPrimary : brand.primary);
+
+    final inner = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: gradient == null ? bg : null,
+        gradient: gradient,
+        shape: brand.useScallopedShapes ? BoxShape.rectangle : BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          initial,
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: fontSize,
+            color: fg,
+          ),
+        ),
+      ),
+    );
+
+    if (brand.useScallopedShapes) {
+      return ClipPath(
+        clipper: const ScallopedCircleClipper(lobes: 10, depthRatio: 0.09),
+        child: inner,
+      );
+    }
+    return ClipOval(child: inner);
+  }
+}
+
+/// Kartu standar dengan radius dinamis tema, border tipis, dan bayangan lembut
 class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -33,7 +375,7 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveBorderRadius = borderRadius ?? AppColors.cardBorderRadius;
+    final effectiveBorderRadius = borderRadius ?? AppColors.getCardBorderRadius(context);
     final cardColor = color ?? AppColors.getCardColor(context);
     final cardBorder = border ?? Border.all(color: AppColors.getCardBorder(context), width: 1);
     final cardShadow = boxShadow ?? AppColors.getCardShadow(context);
@@ -282,7 +624,7 @@ class SectionHeader extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.isDark(context) ? AppColors.primaryLight : AppColors.primary,
+                    color: AppColors.getPrimary(context),
                   ),
                 ),
               ),
@@ -442,20 +784,23 @@ class GradientHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final brand = AppColors.brand(context);
+    final heroCardRadius = BorderRadius.circular(brand.cardRadius);
+
+    Widget innerCard = Container(
       decoration: BoxDecoration(
-        gradient: AppColors.heroGradient,
-        borderRadius: BorderRadius.circular(20),
+        gradient: brand.heroGradient,
+        borderRadius: brand.useScallopedShapes ? null : heroCardRadius,
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
+            color: brand.primary.withValues(alpha: 0.28),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: brand.useScallopedShapes ? BorderRadius.zero : heroCardRadius,
         child: Stack(
           children: [
             // Lingkaran dekoratif lembut
@@ -467,7 +812,8 @@ class GradientHeroCard extends StatelessWidget {
                 height: 130,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.1),
+                  color: (brand.useScallopedShapes ? brand.lightPink : Colors.white)
+                      .withValues(alpha: brand.useScallopedShapes ? 0.16 : 0.1),
                 ),
               ),
             ),
@@ -479,12 +825,13 @@ class GradientHeroCard extends StatelessWidget {
                 height: 90,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: (brand.useScallopedShapes ? brand.accentPink : Colors.white)
+                      .withValues(alpha: brand.useScallopedShapes ? 0.14 : 0.08),
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(brand.useScallopedShapes ? 24 : 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -561,6 +908,14 @@ class GradientHeroCard extends StatelessWidget {
         ),
       ),
     );
+
+    if (brand.useScallopedShapes) {
+      return ClipPath(
+        clipper: const ScallopedCardClipper(),
+        child: innerCard,
+      );
+    }
+    return innerCard;
   }
 }
 
@@ -585,20 +940,24 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = iconColor ?? AppColors.primary;
+    final brand = AppColors.brand(context);
+    final color = iconColor ?? brand.primary;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            PastelIconBox(
-              icon: icon,
-              color: color,
-              size: 72,
-              iconSize: 36,
-              radius: 20,
-            ),
+            if (brand.useCourtsideIllustrations)
+              const CourtsideBotanicalIllustration(useHeart: false, size: 84)
+            else
+              PastelIconBox(
+                icon: icon,
+                color: color,
+                size: 72,
+                iconSize: 36,
+                radius: 20,
+              ),
             const SizedBox(height: 18),
             Text(
               title,
@@ -629,9 +988,11 @@ class EmptyState extends StatelessWidget {
                 icon: const Icon(Icons.refresh_rounded, size: 16),
                 label: Text(actionLabel!),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  backgroundColor: brand.primary,
+                  foregroundColor: brand.onPrimary,
+                  shape: brand.usePillButtons
+                      ? const StadiumBorder()
+                      : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 ),
               ),

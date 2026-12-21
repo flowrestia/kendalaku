@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/error_mapper.dart';
 import '../../core/utils/icon_util.dart';
+import '../../core/utils/issue_draft_storage.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 
@@ -31,8 +33,137 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
   User? _selectedPetugas;
   bool _isSaving = false;
 
+  // Draft Persistence State
+  Timer? _draftTimer;
+  Map<String, dynamic>? _pendingDraft;
+  bool _showDraftBanner = false;
+  int? _pendingOrderId;
+  int? _pendingCategoryId;
+  int? _pendingAssignedToId;
+  bool _draftClearedOnSubmit = false;
+
+  int get _currentUserId => ref.read(authProvider).user?.id ?? 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _judulController.addListener(_scheduleDraftSave);
+    _deskripsiController.addListener(_scheduleDraftSave);
+    _loadDraft();
+  }
+
+  Future<void> _loadDraft() async {
+    final uid = _currentUserId;
+    if (uid <= 0) return;
+    final draft = await IssueDraftStorage.load(uid);
+    if (draft != null && mounted) {
+      setState(() {
+        _pendingDraft = draft;
+        _showDraftBanner = true;
+      });
+    }
+  }
+
+  void _scheduleDraftSave() {
+    if (_draftClearedOnSubmit) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 350), _saveDraftNow);
+  }
+
+  Future<void> _saveDraftNow() async {
+    final uid = _currentUserId;
+    if (uid <= 0 || _draftClearedOnSubmit) return;
+    final hasAnyData = _selectedOrder != null ||
+        _selectedCategory != null ||
+        _judulController.text.trim().isNotEmpty ||
+        _deskripsiController.text.trim().isNotEmpty ||
+        _selectedPetugas != null ||
+        _selectedPrioritas != 'sedang';
+    if (!hasAnyData) return;
+
+    await IssueDraftStorage.save(uid, {
+      'order_id': _selectedOrder?.id ?? _pendingOrderId,
+      'category_id': _selectedCategory?.id ?? _pendingCategoryId,
+      'judul': _judulController.text,
+      'deskripsi': _deskripsiController.text,
+      'prioritas': _selectedPrioritas,
+      'assigned_to': _selectedPetugas?.id ?? _pendingAssignedToId,
+    });
+  }
+
+  void _applyPendingDraft() {
+    final draft = _pendingDraft;
+    if (draft == null) return;
+    setState(() {
+      _pendingOrderId = draft['order_id'] as int?;
+      _pendingCategoryId = draft['category_id'] as int?;
+      _pendingAssignedToId = draft['assigned_to'] as int?;
+      _judulController.text = (draft['judul'] as String?) ?? '';
+      _deskripsiController.text = (draft['deskripsi'] as String?) ?? '';
+      final pr = draft['prioritas'] as String?;
+      if (pr != null && ['rendah', 'sedang', 'tinggi', 'kritis'].contains(pr)) {
+        _selectedPrioritas = pr;
+      }
+      _showDraftBanner = false;
+      _pendingDraft = null;
+    });
+    _resolvePendingSelections();
+  }
+
+  void _resolvePendingSelections() {
+    if (_pendingOrderId != null && _selectedOrder == null) {
+      final orders = ref.read(ordersProvider).asData?.value;
+      final match = orders?.where((o) => o.id == _pendingOrderId).firstOrNull;
+      if (match != null) {
+        _selectedOrder = match;
+        _pendingOrderId = null;
+      }
+    }
+    if (_pendingCategoryId != null && _selectedCategory == null) {
+      final cats = ref.read(categoriesProvider).asData?.value;
+      final match = cats?.where((c) => c.id == _pendingCategoryId).firstOrNull;
+      if (match != null) {
+        _selectedCategory = match;
+        _pendingCategoryId = null;
+      }
+    }
+    if (_pendingAssignedToId != null && _selectedPetugas == null) {
+      final users = ref.read(activeUsersListProvider).asData?.value;
+      final match = users?.where((u) => u.id == _pendingAssignedToId).firstOrNull;
+      if (match != null) {
+        _selectedPetugas = match;
+        _pendingAssignedToId = null;
+      }
+    }
+  }
+
+  Future<void> _discardDraft() async {
+    _draftTimer?.cancel();
+    final uid = _currentUserId;
+    if (uid > 0) {
+      await IssueDraftStorage.clear(uid);
+    }
+    if (mounted) {
+      setState(() {
+        _showDraftBanner = false;
+        _pendingDraft = null;
+        _pendingOrderId = null;
+        _pendingCategoryId = null;
+        _pendingAssignedToId = null;
+      });
+    }
+  }
+
   @override
   void dispose() {
+    if (_draftTimer?.isActive ?? false) {
+      _draftTimer?.cancel();
+      _saveDraftNow();
+    } else {
+      _draftTimer?.cancel();
+    }
+    _judulController.removeListener(_scheduleDraftSave);
+    _deskripsiController.removeListener(_scheduleDraftSave);
     _judulController.dispose();
     _deskripsiController.dispose();
     super.dispose();
@@ -54,6 +185,9 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
         assignedTo: _selectedPetugas?.id,
       );
 
+      _draftClearedOnSubmit = true;
+      _draftTimer?.cancel();
+      await IssueDraftStorage.clear(_currentUserId);
       invalidateAfterIssueMutation(ref, newIssue.id);
 
       if (mounted) {
@@ -83,17 +217,111 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
   Widget build(BuildContext context) {
     final ordersAsync = ref.watch(ordersProvider);
     final categoriesAsync = ref.watch(categoriesProvider);
-    final usersAsync = ref.watch(usersListProvider);
+    final usersAsync = ref.watch(activeUsersListProvider);
+    _resolvePendingSelections();
 
     final isDark = AppColors.isDark(context);
+    final brand = AppColors.brand(context);
 
     return Scaffold(
       backgroundColor: AppColors.getBackgroundColor(context),
       appBar: AppBar(
         title: const Text('Lapor Kendala Baru'),
       ),
-      body: Stepper(
-        type: StepperType.horizontal,
+      body: Column(
+        children: [
+          if (_showDraftBanner)
+            Container(
+              key: const Key('wizard_draft_banner'),
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: brand.primaryContainer,
+                borderRadius: BorderRadius.circular(brand.cardRadius > 20 ? 16 : 12),
+                border: Border.all(color: brand.primary.withValues(alpha: 0.35)),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isCompact = constraints.maxWidth < 360;
+                  final actions = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton(
+                        key: const Key('draft_discard_button'),
+                        onPressed: _discardDraft,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.statusRejected,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          minimumSize: const Size(0, 36),
+                        ),
+                        child: const Text('Buang'),
+                      ),
+                      const SizedBox(width: 6),
+                      FilledButton(
+                        key: const Key('draft_continue_button'),
+                        onPressed: _applyPendingDraft,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: brand.primary,
+                          foregroundColor: brand.onPrimary,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          minimumSize: const Size(0, 36),
+                        ),
+                        child: const Text('Lanjutkan'),
+                      ),
+                    ],
+                  );
+                  final info = Row(
+                    children: [
+                      Icon(Icons.restore_rounded, size: 20, color: brand.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Lanjutkan draft?',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: brand.textMain,
+                              ),
+                            ),
+                            Text(
+                              'Ada isian laporan yang tersimpan sebelumnya.',
+                              style: TextStyle(fontSize: 11, color: brand.textMuted),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                  if (isCompact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        info,
+                        const SizedBox(height: 8),
+                        Align(alignment: Alignment.centerRight, child: actions),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: info),
+                      const SizedBox(width: 8),
+                      actions,
+                    ],
+                  );
+                },
+              ),
+            ),
+          Expanded(
+            child: Stepper(
+        type: MediaQuery.of(context).size.width < 520
+            ? StepperType.vertical
+            : StepperType.horizontal,
         currentStep: _currentStep,
         elevation: 0,
         onStepContinue: () {
@@ -183,10 +411,10 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                   style: TextStyle(color: AppColors.getTextMain(context)),
                   decoration: InputDecoration(
                     hintText: 'Cari invoice atau nama pelanggan...',
-                    hintStyle: TextStyle(color: isDark ? Colors.white54 : AppColors.textMuted),
+                    hintStyle: TextStyle(color: AppColors.getTextMuted(context)),
                     prefixIcon: const Icon(Icons.search_rounded),
                     filled: true,
-                    fillColor: isDark ? const Color(0xFF131D31) : Colors.white,
+                    fillColor: AppColors.getCardColor(context),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide(color: AppColors.getCardBorder(context)),
@@ -227,11 +455,11 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                             margin: const EdgeInsets.only(bottom: 8),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? (isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.5) : AppColors.primaryContainer)
+                                  ? AppColors.getPrimaryContainer(context)
                                   : AppColors.getCardColor(context),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: isSelected ? AppColors.primary : AppColors.getCardBorder(context),
+                                color: isSelected ? AppColors.getPrimary(context) : AppColors.getCardBorder(context),
                                 width: isSelected ? 1.5 : 1,
                               ),
                             ),
@@ -243,7 +471,7 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                                   o.kodePesanan,
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    color: isSelected ? AppColors.primary : AppColors.getTextMain(context),
+                                    color: isSelected ? AppColors.getPrimary(context) : AppColors.getTextMain(context),
                                   ),
                                 ),
                                 subtitle: Text(
@@ -251,9 +479,12 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                                   style: TextStyle(color: AppColors.getTextMuted(context)),
                                 ),
                                 trailing: isSelected
-                                    ? const Icon(Icons.check_circle_rounded, color: AppColors.primary)
+                                    ? Icon(Icons.check_circle_rounded, color: AppColors.getPrimary(context))
                                     : null,
-                                onTap: () => setState(() => _selectedOrder = o),
+                                onTap: () {
+                                  setState(() => _selectedOrder = o);
+                                  _scheduleDraftSave();
+                                },
                               ),
                             ),
                           );
@@ -294,7 +525,10 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                       final catColor = AppColors.fromHex(cat.warnaHex);
 
                       return InkWell(
-                        onTap: () => setState(() => _selectedCategory = cat),
+                        onTap: () {
+                          setState(() => _selectedCategory = cat);
+                          _scheduleDraftSave();
+                        },
                         borderRadius: BorderRadius.circular(10),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -339,20 +573,22 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.3) : AppColors.primaryContainer,
+                      color: AppColors.getPrimaryContainer(context),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                      border: Border.all(color: AppColors.getPrimary(context).withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.timer_outlined, color: AppColors.primary, size: 20),
+                        Icon(Icons.timer_outlined, color: AppColors.getPrimary(context), size: 20),
                         const SizedBox(width: 8),
-                        Text(
-                          'SLA Standar Kategori: ${_selectedCategory!.tenggatJam} jam penyelesaian',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? const Color(0xFF93C5FD) : AppColors.primary,
+                        Expanded(
+                          child: Text(
+                            'SLA Standar Kategori: ${_selectedCategory!.tenggatJam} jam penyelesaian',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.getPrimary(context),
+                            ),
                           ),
                         ),
                       ],
@@ -418,7 +654,10 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                       ),
                       onSelected: (val) {
-                        if (val) setState(() => _selectedPrioritas = pr);
+                        if (val) {
+                          setState(() => _selectedPrioritas = pr);
+                          _scheduleDraftSave();
+                        }
                       },
                     );
                   }).toList(),
@@ -434,7 +673,7 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                     dropdownColor: AppColors.getCardColor(context),
                     decoration: InputDecoration(
                       hintText: 'Pilih Petugas Lapangan',
-                      hintStyle: TextStyle(color: isDark ? Colors.white54 : AppColors.textMuted),
+                      hintStyle: TextStyle(color: AppColors.getTextMuted(context)),
                     ),
                     items: [
                       DropdownMenuItem<User>(
@@ -446,7 +685,10 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                         child: Text('${u.nama} (${u.role})', style: TextStyle(color: AppColors.getTextMain(context))),
                       )),
                     ],
-                    onChanged: (val) => setState(() => _selectedPetugas = val),
+                    onChanged: (val) {
+                      setState(() => _selectedPetugas = val);
+                      _scheduleDraftSave();
+                    },
                   ),
                   loading: () => const LinearProgressIndicator(),
                   error: (_, _) => const SizedBox(),
@@ -457,7 +699,7 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF131D31) : Colors.grey.shade50,
+                    color: AppColors.getSubtleSurfaceColor(context),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.getCardBorder(context)),
                   ),
@@ -486,6 +728,9 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
             ),
           ),
         ],

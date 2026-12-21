@@ -324,7 +324,10 @@ class IssueActionDialogs {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.getPrimary(context),
+              foregroundColor: AppColors.getOnPrimary(context),
+            ),
             child: Text(actionLabel),
           ),
         ],

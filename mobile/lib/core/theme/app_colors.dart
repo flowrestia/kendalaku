@@ -1,5 +1,294 @@
 import 'package:flutter/material.dart';
 
+/// Pilihan gaya warna aplikasi yang tersedia.
+enum AppThemeStyle {
+  indigo,
+  courtside,
+}
+
+/// ThemeExtension untuk menyalurkan seluruh token gaya warna & bentuk
+/// (Indigo maupun Courtside, mode terang maupun gelap) melalui ThemeData.
+@immutable
+class AppBrandTheme extends ThemeExtension<AppBrandTheme> {
+  final AppThemeStyle style;
+  final Color primary;
+  final Color primaryLight;
+  final Color onPrimary;
+  final Color primaryContainer;
+  final Color secondary;
+  final Color accentPink;
+  final Color lightPink;
+  final Color background;
+  final Color surface;
+  final Color subtleSurface;
+  final Color cardBorder;
+  final Color textMain;
+  final Color textMuted;
+  final Color appBarBackground;
+  final Color appBarForeground;
+  final Color sidebarActiveBg;
+  final Color sidebarActiveFg;
+  final Color stripePrimary;
+  final Color stripeSecondary;
+  final LinearGradient heroGradient;
+  final double cardRadius;
+  final bool usePillButtons;
+  final bool useScallopedShapes;
+  final bool useScriptHeadings;
+  final bool useCourtsideIllustrations;
+
+  const AppBrandTheme({
+    required this.style,
+    required this.primary,
+    required this.primaryLight,
+    required this.onPrimary,
+    required this.primaryContainer,
+    required this.secondary,
+    required this.accentPink,
+    required this.lightPink,
+    required this.background,
+    required this.surface,
+    required this.subtleSurface,
+    required this.cardBorder,
+    required this.textMain,
+    required this.textMuted,
+    required this.appBarBackground,
+    required this.appBarForeground,
+    required this.sidebarActiveBg,
+    required this.sidebarActiveFg,
+    required this.stripePrimary,
+    required this.stripeSecondary,
+    required this.heroGradient,
+    required this.cardRadius,
+    required this.usePillButtons,
+    required this.useScallopedShapes,
+    required this.useScriptHeadings,
+    required this.useCourtsideIllustrations,
+  });
+
+  factory AppBrandTheme.indigo({required bool isDark}) {
+    if (isDark) {
+      return const AppBrandTheme(
+        style: AppThemeStyle.indigo,
+        primary: AppColors.primaryLight,
+        primaryLight: AppColors.primaryLight,
+        onPrimary: Colors.white,
+        primaryContainer: Color(0x3D6C5CE7),
+        secondary: AppColors.pastelPink,
+        accentPink: AppColors.pastelPink,
+        lightPink: AppColors.pastelPinkBg,
+        background: AppColors.backgroundDark,
+        surface: AppColors.surfaceDark,
+        subtleSurface: Color(0xFF13172B),
+        cardBorder: AppColors.cardBorderDark,
+        textMain: AppColors.textMainDark,
+        textMuted: AppColors.textMutedDark,
+        appBarBackground: Colors.transparent,
+        appBarForeground: AppColors.textMainDark,
+        sidebarActiveBg: AppColors.primaryContainer,
+        sidebarActiveFg: AppColors.primary,
+        stripePrimary: AppColors.primary,
+        stripeSecondary: AppColors.primaryLight,
+        heroGradient: AppColors.heroGradient,
+        cardRadius: AppColors.cardRadius,
+        usePillButtons: false,
+        useScallopedShapes: false,
+        useScriptHeadings: false,
+        useCourtsideIllustrations: false,
+      );
+    }
+    return const AppBrandTheme(
+      style: AppThemeStyle.indigo,
+      primary: AppColors.primary,
+      primaryLight: AppColors.primaryLight,
+      onPrimary: Colors.white,
+      primaryContainer: AppColors.primaryContainer,
+      secondary: AppColors.pastelPink,
+      accentPink: AppColors.pastelPink,
+      lightPink: AppColors.pastelPinkBg,
+      background: AppColors.backgroundLight,
+      surface: AppColors.surfaceLight,
+      subtleSurface: Color(0xFFF3F4FC),
+      cardBorder: AppColors.cardBorder,
+      textMain: AppColors.textMain,
+      textMuted: AppColors.textMuted,
+      appBarBackground: Colors.transparent,
+      appBarForeground: AppColors.textMain,
+      sidebarActiveBg: AppColors.primaryContainer,
+      sidebarActiveFg: AppColors.primary,
+      stripePrimary: AppColors.primary,
+      stripeSecondary: AppColors.primaryLight,
+      heroGradient: AppColors.heroGradient,
+      cardRadius: AppColors.cardRadius,
+      usePillButtons: false,
+      useScallopedShapes: false,
+      useScriptHeadings: false,
+      useCourtsideIllustrations: false,
+    );
+  }
+
+  factory AppBrandTheme.courtside({required bool isDark}) {
+    if (isDark) {
+      return const AppBrandTheme(
+        style: AppThemeStyle.courtside,
+        primary: Color(0xFF4FB07A),
+        primaryLight: Color(0xFF74C998),
+        onPrimary: Color(0xFF0F1F17),
+        primaryContainer: Color(0xFF214231),
+        secondary: Color(0xFF5E9A6E),
+        accentPink: Color(0xFFF287B7),
+        lightPink: Color(0xFFFBB6D5),
+        background: Color(0xFF0F1F17),
+        surface: Color(0xFF16291F),
+        subtleSurface: Color(0xFF1C3327),
+        cardBorder: Color(0xFF264233),
+        textMain: Color(0xFFEDF4EF),
+        textMuted: Color(0xFFA4BFB0),
+        appBarBackground: Color(0xFF3D1F2E),
+        appBarForeground: Color(0xFFEDF4EF),
+        sidebarActiveBg: Color(0xFFFBB6D5),
+        sidebarActiveFg: Color(0xFF12301F),
+        stripePrimary: Color(0xFF4FB07A),
+        stripeSecondary: Color(0xFFF287B7),
+        heroGradient: LinearGradient(
+          colors: [Color(0xFF124D31), Color(0xFF1E6E47)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        cardRadius: 22.0,
+        usePillButtons: true,
+        useScallopedShapes: true,
+        useScriptHeadings: true,
+        useCourtsideIllustrations: true,
+      );
+    }
+    return const AppBrandTheme(
+      style: AppThemeStyle.courtside,
+      primary: Color(0xFF0E6B3F),
+      primaryLight: Color(0xFF5E9A6E),
+      onPrimary: Colors.white,
+      primaryContainer: Color(0xFFE3F2EA),
+      secondary: Color(0xFF5E9A6E),
+      accentPink: Color(0xFFF287B7),
+      lightPink: Color(0xFFFBB6D5),
+      background: Color(0xFFF6F4EE),
+      surface: Colors.white,
+      subtleSurface: Color(0xFFF1EFE7),
+      cardBorder: Color(0xFFDFDDD4),
+      textMain: Color(0xFF12301F),
+      textMuted: Color(0xFF3E5C4A),
+      appBarBackground: Color(0xFFFBB6D5),
+      appBarForeground: Color(0xFF12301F),
+      sidebarActiveBg: Color(0xFFFBB6D5),
+      sidebarActiveFg: Color(0xFF12301F),
+      stripePrimary: Color(0xFF0E6B3F),
+      stripeSecondary: Color(0xFFF287B7),
+      heroGradient: LinearGradient(
+        colors: [Color(0xFF0E6B3F), Color(0xFF277B51)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      cardRadius: 22.0,
+      usePillButtons: true,
+      useScallopedShapes: true,
+      useScriptHeadings: true,
+      useCourtsideIllustrations: true,
+    );
+  }
+
+  @override
+  AppBrandTheme copyWith({
+    AppThemeStyle? style,
+    Color? primary,
+    Color? primaryLight,
+    Color? onPrimary,
+    Color? primaryContainer,
+    Color? secondary,
+    Color? accentPink,
+    Color? lightPink,
+    Color? background,
+    Color? surface,
+    Color? subtleSurface,
+    Color? cardBorder,
+    Color? textMain,
+    Color? textMuted,
+    Color? appBarBackground,
+    Color? appBarForeground,
+    Color? sidebarActiveBg,
+    Color? sidebarActiveFg,
+    Color? stripePrimary,
+    Color? stripeSecondary,
+    LinearGradient? heroGradient,
+    double? cardRadius,
+    bool? usePillButtons,
+    bool? useScallopedShapes,
+    bool? useScriptHeadings,
+    bool? useCourtsideIllustrations,
+  }) {
+    return AppBrandTheme(
+      style: style ?? this.style,
+      primary: primary ?? this.primary,
+      primaryLight: primaryLight ?? this.primaryLight,
+      onPrimary: onPrimary ?? this.onPrimary,
+      primaryContainer: primaryContainer ?? this.primaryContainer,
+      secondary: secondary ?? this.secondary,
+      accentPink: accentPink ?? this.accentPink,
+      lightPink: lightPink ?? this.lightPink,
+      background: background ?? this.background,
+      surface: surface ?? this.surface,
+      subtleSurface: subtleSurface ?? this.subtleSurface,
+      cardBorder: cardBorder ?? this.cardBorder,
+      textMain: textMain ?? this.textMain,
+      textMuted: textMuted ?? this.textMuted,
+      appBarBackground: appBarBackground ?? this.appBarBackground,
+      appBarForeground: appBarForeground ?? this.appBarForeground,
+      sidebarActiveBg: sidebarActiveBg ?? this.sidebarActiveBg,
+      sidebarActiveFg: sidebarActiveFg ?? this.sidebarActiveFg,
+      stripePrimary: stripePrimary ?? this.stripePrimary,
+      stripeSecondary: stripeSecondary ?? this.stripeSecondary,
+      heroGradient: heroGradient ?? this.heroGradient,
+      cardRadius: cardRadius ?? this.cardRadius,
+      usePillButtons: usePillButtons ?? this.usePillButtons,
+      useScallopedShapes: useScallopedShapes ?? this.useScallopedShapes,
+      useScriptHeadings: useScriptHeadings ?? this.useScriptHeadings,
+      useCourtsideIllustrations: useCourtsideIllustrations ?? this.useCourtsideIllustrations,
+    );
+  }
+
+  @override
+  AppBrandTheme lerp(ThemeExtension<AppBrandTheme>? other, double t) {
+    if (other is! AppBrandTheme) return this;
+    return AppBrandTheme(
+      style: t < 0.5 ? style : other.style,
+      primary: Color.lerp(primary, other.primary, t) ?? primary,
+      primaryLight: Color.lerp(primaryLight, other.primaryLight, t) ?? primaryLight,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t) ?? onPrimary,
+      primaryContainer: Color.lerp(primaryContainer, other.primaryContainer, t) ?? primaryContainer,
+      secondary: Color.lerp(secondary, other.secondary, t) ?? secondary,
+      accentPink: Color.lerp(accentPink, other.accentPink, t) ?? accentPink,
+      lightPink: Color.lerp(lightPink, other.lightPink, t) ?? lightPink,
+      background: Color.lerp(background, other.background, t) ?? background,
+      surface: Color.lerp(surface, other.surface, t) ?? surface,
+      subtleSurface: Color.lerp(subtleSurface, other.subtleSurface, t) ?? subtleSurface,
+      cardBorder: Color.lerp(cardBorder, other.cardBorder, t) ?? cardBorder,
+      textMain: Color.lerp(textMain, other.textMain, t) ?? textMain,
+      textMuted: Color.lerp(textMuted, other.textMuted, t) ?? textMuted,
+      appBarBackground: Color.lerp(appBarBackground, other.appBarBackground, t) ?? appBarBackground,
+      appBarForeground: Color.lerp(appBarForeground, other.appBarForeground, t) ?? appBarForeground,
+      sidebarActiveBg: Color.lerp(sidebarActiveBg, other.sidebarActiveBg, t) ?? sidebarActiveBg,
+      sidebarActiveFg: Color.lerp(sidebarActiveFg, other.sidebarActiveFg, t) ?? sidebarActiveFg,
+      stripePrimary: Color.lerp(stripePrimary, other.stripePrimary, t) ?? stripePrimary,
+      stripeSecondary: Color.lerp(stripeSecondary, other.stripeSecondary, t) ?? stripeSecondary,
+      heroGradient: LinearGradient.lerp(heroGradient, other.heroGradient, t) ?? heroGradient,
+      cardRadius: (cardRadius + (other.cardRadius - cardRadius) * t),
+      usePillButtons: t < 0.5 ? usePillButtons : other.usePillButtons,
+      useScallopedShapes: t < 0.5 ? useScallopedShapes : other.useScallopedShapes,
+      useScriptHeadings: t < 0.5 ? useScriptHeadings : other.useScriptHeadings,
+      useCourtsideIllustrations: t < 0.5 ? useCourtsideIllustrations : other.useCourtsideIllustrations,
+    );
+  }
+}
+
 class AppColors {
   // Brand Primary & Gradients (Learnova Indigo-Violet Theme)
   static const Color primary = Color(0xFF6C5CE7);       // Indigo-Violet
@@ -78,9 +367,10 @@ class AppColors {
 
   static List<BoxShadow> getCardShadow(BuildContext context) {
     final dark = isDark(context);
+    final shadowBase = brand(context).textMain;
     return [
       BoxShadow(
-        color: dark ? Colors.black.withValues(alpha: 0.25) : const Color(0x0D1F2340), // 5% opacity
+        color: dark ? Colors.black.withValues(alpha: 0.25) : shadowBase.withValues(alpha: 0.05),
         blurRadius: 20,
         offset: const Offset(0, 4),
       ),
@@ -101,39 +391,66 @@ class AppColors {
     return Theme.of(context).brightness == Brightness.dark;
   }
 
+  static AppBrandTheme brand(BuildContext context) {
+    return Theme.of(context).extension<AppBrandTheme>() ??
+        AppBrandTheme.indigo(isDark: isDark(context));
+  }
+
+  static bool isCourtside(BuildContext context) {
+    return brand(context).style == AppThemeStyle.courtside;
+  }
+
+  static Color getPrimary(BuildContext context) {
+    return brand(context).primary;
+  }
+
+  static Color getOnPrimary(BuildContext context) {
+    return brand(context).onPrimary;
+  }
+
+  static Color getPrimaryContainer(BuildContext context) {
+    return brand(context).primaryContainer;
+  }
+
   static Color getBackgroundColor(BuildContext context) {
-    return isDark(context) ? backgroundDark : backgroundLight;
+    return brand(context).background;
   }
 
   static Color getCardColor(BuildContext context) {
-    return isDark(context) ? surfaceDark : surfaceLight;
+    return brand(context).surface;
+  }
+
+  static Color getSubtleSurfaceColor(BuildContext context) {
+    return brand(context).subtleSurface;
   }
 
   static Color getCardBorder(BuildContext context) {
-    return isDark(context) ? cardBorderDark : cardBorder;
+    return brand(context).cardBorder;
   }
 
   static Color getTextMain(BuildContext context) {
-    return isDark(context) ? textMainDark : textMain;
+    return brand(context).textMain;
   }
 
   static Color getTextMuted(BuildContext context) {
-    return isDark(context) ? textMutedDark : textMuted;
+    return brand(context).textMuted;
+  }
+
+  static LinearGradient getHeroGradient(BuildContext context) {
+    return brand(context).heroGradient;
+  }
+
+  static double getCardRadius(BuildContext context) {
+    return brand(context).cardRadius;
+  }
+
+  static BorderRadius getCardBorderRadius(BuildContext context) {
+    return BorderRadius.circular(getCardRadius(context));
   }
 
   static List<Color> getBackgroundGradient(BuildContext context) {
-    if (isDark(context)) {
-      return [
-        backgroundGradientDarkStart,
-        backgroundDark,
-        backgroundGradientDarkEnd,
-      ];
-    }
-    return [
-      backgroundGradientStart,
-      backgroundLight,
-      backgroundGradientEnd,
-    ];
+    final bg = getBackgroundColor(context);
+    return [bg, bg, bg];
   }
 
   // Helper parser Hex string ke Color

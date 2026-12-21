@@ -58,12 +58,20 @@ func SetupRouter(h *Handler, tokenMaker *jwt.TokenMaker) *gin.Engine {
 
 		// Protected Routes (Membutuhkan Bearer Token)
 		protected := api.Group("")
-		protected.Use(middleware.AuthMiddleware(tokenMaker))
+		var activeChecker func(uint64) (bool, error)
+		if h != nil && h.HasService() {
+			activeChecker = h.IsUserActive
+		}
+		protected.Use(middleware.AuthMiddlewareWithActiveCheck(tokenMaker, activeChecker))
 		{
 			// Auth Profile & Users
 			protected.GET("/auth/me", h.GetMe)
 			protected.PUT("/auth/password", h.ChangePassword)
 			protected.GET("/users", h.GetUsers)
+			protected.POST("/users", middleware.RequireRole(domain.RoleAdmin), h.CreateUser)
+			protected.PUT("/users/:id", middleware.RequireRole(domain.RoleAdmin), h.UpdateUser)
+			protected.PATCH("/users/:id/active", middleware.RequireRole(domain.RoleAdmin), h.SetUserActive)
+			protected.PUT("/users/:id/reset-password", middleware.RequireRole(domain.RoleAdmin), h.AdminResetPassword)
 
 			// Problem Categories
 			protected.GET("/categories", h.GetCategories)

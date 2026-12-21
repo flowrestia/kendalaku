@@ -93,7 +93,12 @@ Jika terjadi kegagalan/error:
 ## 3. Pesanan Simulasi & Petugas (`/api/v1/orders`, `/api/v1/users`)
 
 - `GET /api/v1/orders`: Daftar pesanan simulasi untuk dropdown pencarian saat membuat kendala.
-- `GET /api/v1/users`: Daftar staf/petugas untuk pilihan delegasi kendala (`assigned_to`).
+- `GET /api/v1/users`: Daftar staf/petugas untuk pilihan delegasi kendala (`assigned_to`) dan manajemen pengguna.
+  - Query param opsional: `aktif=true` (hanya pengguna aktif untuk dropdown).
+- `POST /api/v1/users` *(Khusus Admin)*: Tambah pengguna baru (`nama`, `email` unik, `role`: `admin`|`petugas`, `password` min 8 karakter). Mengembalikan `422` jika email duplikat.
+- `PUT /api/v1/users/:id` *(Khusus Admin)*: Ubah `nama` dan `role` pengguna. Admin tidak boleh menurunkan role dirinya sendiri atau admin aktif terakhir.
+- `PATCH /api/v1/users/:id/active` *(Khusus Admin)*: Aktif/nonaktifkan pengguna (`{ "aktif": bool }`). Admin tidak boleh menonaktifkan dirinya sendiri atau admin aktif terakhir. Pengguna nonaktif ditolak saat login dan pada middleware JWT.
+- `PUT /api/v1/users/:id/reset-password` *(Khusus Admin)*: Reset kata sandi pengguna (`{ "password_baru": "..." }`, min 8 karakter, disimpan dengan bcrypt).
 
 ---
 

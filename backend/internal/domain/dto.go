@@ -20,6 +20,27 @@ type ChangePasswordRequest struct {
 	PasswordBaru string `json:"password_baru" binding:"required,min=8"`
 }
 
+// Manajemen Petugas / User (Admin Only)
+type CreateUserRequest struct {
+	Nama     string `json:"nama" binding:"required,min=2,max=100"`
+	Email    string `json:"email" binding:"required,email,max=191"`
+	Role     string `json:"role" binding:"required,oneof=admin petugas"`
+	Password string `json:"password" binding:"required,min=8"`
+}
+
+type UpdateUserRequest struct {
+	Nama string `json:"nama" binding:"required,min=2,max=100"`
+	Role string `json:"role" binding:"required,oneof=admin petugas"`
+}
+
+type UpdateUserActiveRequest struct {
+	Aktif bool `json:"aktif"`
+}
+
+type AdminResetPasswordRequest struct {
+	PasswordBaru string `json:"password_baru" binding:"required,min=8"`
+}
+
 
 // Request DTO Kategori
 type CategoryRequest struct {
@@ -59,18 +80,21 @@ type TransitionStatusRequest struct {
 
 // Filter Query DTO untuk List Kendala
 type IssueFilter struct {
-	Search     string
-	Status     string
-	Prioritas  string
-	CategoryID uint64
-	AssignedTo uint64
-	From       string
-	To         string
-	IsArchived *bool
-	IsOverdue  *bool
-	IDs        []uint64
-	Page       int
-	Limit      int
+	Search         string
+	Status         string
+	Prioritas      string
+	CategoryID     uint64
+	AssignedTo     uint64
+	UnassignedOnly bool
+	From           string
+	To             string
+	IsArchived     *bool
+	IsOverdue      *bool
+	IDs            []uint64
+	SortBy         string
+	Order          string
+	Page           int
+	Limit          int
 }
 
 // ShareTextResponse untuk GET /api/v1/share/issues

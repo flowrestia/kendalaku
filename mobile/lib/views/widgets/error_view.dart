@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/error_mapper.dart';
+import 'design_system.dart';
 
 class ErrorView extends StatelessWidget {
   final ErrorType variant;
@@ -112,12 +113,12 @@ class ErrorView extends StatelessWidget {
     }
   }
 
-  Color _getColor() {
+  Color _getColor(BuildContext context) {
     switch (variant) {
       case ErrorType.noConnection:
         return AppColors.priorityMedium;
       case ErrorType.notFound:
-        return AppColors.primary;
+        return AppColors.getPrimary(context);
       case ErrorType.forbidden:
         return AppColors.priorityCritical;
       case ErrorType.serverError:
@@ -172,7 +173,7 @@ class ErrorView extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final displayTitle = title ?? _getDefaultTitle();
     final displayMessage = message ?? _getDefaultMessage();
-    final accentColor = _getColor();
+    final accentColor = _getColor(context);
     final iconData = _getIcon();
     // Meningkatkan kontras teks penjelasan di mode gelap & terang (WCAG AA)
     final messageColor = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155);
@@ -239,16 +240,22 @@ class ErrorView extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-                border: Border.all(color: accentColor.withValues(alpha: 0.2), width: 2),
+            if (AppColors.brand(context).useCourtsideIllustrations)
+              CourtsideBotanicalIllustration(
+                useHeart: variant == ErrorType.forbidden || variant == ErrorType.notFound,
+                size: 84,
+              )
+            else
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: accentColor.withValues(alpha: 0.2), width: 2),
+                ),
+                child: Icon(iconData, size: 40, color: accentColor),
               ),
-              child: Icon(iconData, size: 40, color: accentColor),
-            ),
             const SizedBox(height: 18),
             Text(
               displayTitle,
@@ -280,11 +287,13 @@ class ErrorView extends StatelessWidget {
                   icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: const Text('Coba Lagi'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    side: const BorderSide(color: AppColors.primary),
+                    foregroundColor: AppColors.getPrimary(context),
+                    side: BorderSide(color: AppColors.getPrimary(context)),
                     minimumSize: const Size(160, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: AppColors.brand(context).usePillButtons
+                        ? const StadiumBorder()
+                        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 )
               else
@@ -293,11 +302,13 @@ class ErrorView extends StatelessWidget {
                   icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: const Text('Coba Lagi'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.getPrimary(context),
+                    foregroundColor: AppColors.getOnPrimary(context),
                     minimumSize: const Size(160, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: AppColors.brand(context).usePillButtons
+                        ? const StadiumBorder()
+                        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
             ],
@@ -308,13 +319,15 @@ class ErrorView extends StatelessWidget {
                 icon: const Icon(Icons.home_rounded, size: 20),
                 label: const Text('Kembali ke Beranda'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.getPrimary(context),
+                  foregroundColor: AppColors.getOnPrimary(context),
                   minimumSize: const Size(200, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: AppColors.brand(context).usePillButtons
+                      ? const StadiumBorder()
+                      : RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                 ),
               ),
             ],

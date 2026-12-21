@@ -146,13 +146,13 @@ class _IssueDetailAppBarActions extends ConsumerWidget {
                 ),
               ),
             if (isNarrow && isAdmin && !isDone)
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'reassign',
                 child: Row(
                   children: [
-                    Icon(Icons.person_add_alt_1_rounded, size: 18, color: AppColors.primary),
-                    SizedBox(width: 8),
-                    Text('Alihkan Petugas'),
+                    Icon(Icons.person_add_alt_1_rounded, size: 18, color: AppColors.getPrimary(context)),
+                    const SizedBox(width: 8),
+                    const Text('Alihkan Petugas'),
                   ],
                 ),
               ),
@@ -201,7 +201,7 @@ class _IssueDetailAppBarActions extends ConsumerWidget {
             children: [
               if (!isDone && canModify)
                 IconButton(
-                  icon: const Icon(Icons.swap_horiz_rounded, color: AppColors.primary),
+                  icon: Icon(Icons.swap_horiz_rounded, color: AppColors.getPrimary(context)),
                   tooltip: 'Ubah Status',
                   onPressed: () => _openTransitionModal(context, ref, issue),
                 ),
@@ -225,15 +225,15 @@ class _IssueDetailAppBarActions extends ConsumerWidget {
             // Tombol Pindahkan ke Petugas Lain (Khusus Admin)
             if (isAdmin && !isDone)
               IconButton(
-                icon: const Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary),
+                icon: Icon(Icons.person_add_alt_1_rounded, color: AppColors.getPrimary(context)),
                 tooltip: 'Pindahkan ke Petugas Lain',
                 onPressed: () => _openReassignModal(context, ref, issue),
               ),
             // Tombol Ubah Status
             if (!isDone && canModify)
               TextButton.icon(
-                icon: const Icon(Icons.swap_horiz_rounded, size: 20, color: AppColors.primary),
-                label: const Text('Ubah Status', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                icon: Icon(Icons.swap_horiz_rounded, size: 20, color: AppColors.getPrimary(context)),
+                label: Text('Ubah Status', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.getPrimary(context))),
                 onPressed: () => _openTransitionModal(context, ref, issue),
               ),
             if (canModify || isAdmin) moreMenu,
@@ -410,7 +410,7 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
                     ),
                     if (isAdmin && !isDone)
                       IconButton(
-                        icon: const Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary, size: 20),
+                        icon: Icon(Icons.person_add_alt_1_rounded, color: AppColors.getPrimary(context), size: 20),
                         tooltip: 'Pindahkan ke Petugas Lain',
                         onPressed: () => _openReassignModal(issue),
                       ),
@@ -419,8 +419,8 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
                         icon: const Icon(Icons.swap_horiz_rounded, size: 16),
                         label: const Text('Ubah Status', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
+                          backgroundColor: AppColors.getPrimary(context),
+                          foregroundColor: AppColors.getOnPrimary(context),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           minimumSize: const Size(0, 36),
                         ),
@@ -546,10 +546,10 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
                                 Expanded(
                                   child: Text(
                                     issue.kodeKendala,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
-                                      color: AppColors.primary,
+                                      color: AppColors.getPrimary(context),
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -649,11 +649,11 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
                                   InkWell(
                                     onTap: () => _openReassignModal(issue),
                                     borderRadius: BorderRadius.circular(6),
-                                    child: const Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       child: Text(
                                         'Pindahkan',
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.getPrimary(context)),
                                       ),
                                     ),
                                   ),
@@ -924,22 +924,22 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
           width: 18,
           height: 18,
           decoration: BoxDecoration(
-            color: const Color(0xFF6C5CE7),
+            color: AppColors.getPrimary(context),
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.getCardColor(context), width: 2),
           ),
-          child: const Icon(Icons.sync_alt_rounded, color: Colors.white, size: 10),
+          child: Icon(Icons.sync_alt_rounded, color: AppColors.getOnPrimary(context), size: 10),
         );
       case _TimelineItemType.userComment:
         return Container(
           width: 18,
           height: 18,
           decoration: BoxDecoration(
-            color: AppColors.primary,
+            color: AppColors.getPrimary(context),
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.getCardColor(context), width: 2),
           ),
-          child: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 10),
+          child: Icon(Icons.chat_bubble_outline_rounded, color: AppColors.getOnPrimary(context), size: 10),
         );
     }
   }
@@ -1019,7 +1019,7 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
                 Expanded(
                   child: Text(
                     item.author,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.getPrimary(context)),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -1110,7 +1110,7 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF131D31) : AppColors.backgroundLight,
+                  color: AppColors.getSubtleSurfaceColor(context),
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: AppColors.getCardBorder(context)),
                 ),
@@ -1125,7 +1125,7 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
                     hintText: 'Tulis komentar atau update...',
                     hintStyle: TextStyle(
                       fontSize: 13,
-                      color: isDark ? Colors.white54 : AppColors.textMuted,
+                      color: AppColors.getTextMuted(context),
                     ),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -1135,18 +1135,18 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
             ),
             const SizedBox(width: 8),
             Container(
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
+              decoration: BoxDecoration(
+                color: AppColors.getPrimary(context),
                 shape: BoxShape.circle,
               ),
               child: IconButton(
                 icon: _isSendingComment
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.getOnPrimary(context)),
                       )
-                    : const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                    : Icon(Icons.send_rounded, color: AppColors.getOnPrimary(context), size: 18),
                 tooltip: 'Kirim Komentar',
                 onPressed: _isSendingComment ? null : _submitComment,
               ),

@@ -24,6 +24,17 @@ func NewHandler(svc *service.Service) *Handler {
 	return &Handler{svc: svc}
 }
 
+func (h *Handler) HasService() bool {
+	return h != nil && h.svc != nil
+}
+
+func (h *Handler) IsUserActive(userID uint64) (bool, error) {
+	if h == nil || h.svc == nil {
+		return true, nil
+	}
+	return h.svc.IsUserActive(userID)
+}
+
 func (h *Handler) getClaims(c *gin.Context) *jwt.Claims {
 	val, ok := c.Get(middleware.AuthorizationPayloadKey)
 	if !ok {
@@ -68,13 +79,120 @@ func (h *Handler) GetMe(c *gin.Context) {
 }
 
 func (h *Handler) GetUsers(c *gin.Context) {
-	users, err := h.svc.GetAllUsers()
+	onlyActive := c.Query("aktif") == "true"
+	users, err := h.svc.GetAllUsers(onlyActive)
 	if err != nil {
 		log.Printf("[ERROR] GetUsers: %v", err)
 		response.InternalServerError(c, "Gagal mengambil daftar pengguna")
 		return
 	}
 	response.Success(c, http.StatusOK, users)
+}
+
+func (h *Handler) CreateUser(c *gin.Context) {
+	var req domain.CreateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", response.FormatValidationError(err))
+		return
+	}
+
+	user, err := h.svc.CreateUser(req)
+	if err != nil {
+		if errors.Is(err, service.ErrDuplicateEmail) {
+			response.Error(c, http.StatusUnprocessableEntity, "DUPLICATE_EMAIL", err.Error())
+			return
+		}
+		log.Printf("[ERROR] CreateUser: %v", err)
+		response.InternalServerError(c, "Gagal menambahkan pengguna baru")
+		return
+	}
+	response.Success(c, http.StatusCreated, user)
+}
+
+func (h *Handler) UpdateUser(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID pengguna tidak valid")
+		return
+	}
+
+	var req domain.UpdateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", response.FormatValidationError(err))
+		return
+	}
+
+	claims := h.getClaims(c)
+	var adminID uint64
+	if claims != nil {
+		adminID = claims.UserID
+	}
+
+	user, err := h.svc.UpdateUser(id, adminID, req)
+	if err != nil {
+		if errors.Is(err, service.ErrUserNotFound) {
+			response.NotFound(c, err.Error())
+			return
+		}
+		response.Error(c, http.StatusUnprocessableEntity, "BUSINESS_RULE_ERROR", err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, user)
+}
+
+func (h *Handler) SetUserActive(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID pengguna tidak valid")
+		return
+	}
+
+	var req domain.UpdateUserActiveRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", response.FormatValidationError(err))
+		return
+	}
+
+	claims := h.getClaims(c)
+	var adminID uint64
+	if claims != nil {
+		adminID = claims.UserID
+	}
+
+	user, err := h.svc.SetUserActive(id, adminID, req.Aktif)
+	if err != nil {
+		if errors.Is(err, service.ErrUserNotFound) {
+			response.NotFound(c, err.Error())
+			return
+		}
+		response.Error(c, http.StatusUnprocessableEntity, "BUSINESS_RULE_ERROR", err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, user)
+}
+
+func (h *Handler) AdminResetPassword(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID pengguna tidak valid")
+		return
+	}
+
+	var req domain.AdminResetPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", response.FormatValidationError(err))
+		return
+	}
+
+	if err := h.svc.AdminResetPassword(id, req); err != nil {
+		if errors.Is(err, service.ErrUserNotFound) {
+			response.NotFound(c, err.Error())
+			return
+		}
+		response.Error(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, gin.H{"message": "Kata sandi pengguna berhasil direset"})
 }
 
 func (h *Handler) ChangePassword(c *gin.Context) {
@@ -181,19 +299,42 @@ func (h *Handler) GetOrders(c *gin.Context) {
 
 // ---------------- ISSUES HANDLER ----------------
 
-func (h *Handler) ListIssues(c *gin.Context) {
+func (h *Handler) parseIssueFilter(c *gin.Context) (domain.IssueFilter, string) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	categoryID, _ := strconv.ParseUint(c.Query("category_id"), 10, 64)
-	assignedToRaw := c.Query("assigned_to")
+
+	assignedToRaw := strings.TrimSpace(c.Query("assigned_to"))
 	var assignedTo uint64
-	if assignedToRaw == "me" {
-		claims := h.getClaims(c)
-		if claims != nil {
+	var unassignedOnly bool
+	switch assignedToRaw {
+	case "":
+	case "me":
+		if claims := h.getClaims(c); claims != nil {
 			assignedTo = claims.UserID
 		}
-	} else if assignedToRaw != "" {
-		assignedTo, _ = strconv.ParseUint(assignedToRaw, 10, 64)
+	case "unassigned":
+		unassignedOnly = true
+	default:
+		parsed, err := strconv.ParseUint(assignedToRaw, 10, 64)
+		if err != nil {
+			return domain.IssueFilter{}, "Parameter 'assigned_to' tidak valid"
+		}
+		assignedTo = parsed
+	}
+
+	sortBy := strings.ToLower(strings.TrimSpace(c.Query("sort_by")))
+	if sortBy != "" {
+		switch sortBy {
+		case "created_at", "tenggat_at", "prioritas", "status", "kode_kendala":
+		default:
+			return domain.IssueFilter{}, "Parameter 'sort_by' tidak valid (pilih: created_at, tenggat_at, prioritas, status, kode_kendala)"
+		}
+	}
+
+	order := strings.ToLower(strings.TrimSpace(c.Query("order")))
+	if order != "" && order != "asc" && order != "desc" {
+		return domain.IssueFilter{}, "Parameter 'order' tidak valid (gunakan asc atau desc)"
 	}
 
 	var isArchived *bool
@@ -217,19 +358,30 @@ func (h *Handler) ListIssues(c *gin.Context) {
 		}
 	}
 
-	filter := domain.IssueFilter{
-		Search:     c.Query("search"),
-		Status:     c.Query("status"),
-		Prioritas:  c.Query("prioritas"),
-		CategoryID: categoryID,
-		AssignedTo: assignedTo,
-		From:       c.Query("from"),
-		To:         c.Query("to"),
-		IsArchived: isArchived,
-		IsOverdue:  isOverdue,
-		IDs:        ids,
-		Page:       page,
-		Limit:      limit,
+	return domain.IssueFilter{
+		Search:         c.Query("search"),
+		Status:         c.Query("status"),
+		Prioritas:      c.Query("prioritas"),
+		CategoryID:     categoryID,
+		AssignedTo:     assignedTo,
+		UnassignedOnly: unassignedOnly,
+		From:           c.Query("from"),
+		To:             c.Query("to"),
+		IsArchived:     isArchived,
+		IsOverdue:      isOverdue,
+		IDs:            ids,
+		SortBy:         sortBy,
+		Order:          order,
+		Page:           page,
+		Limit:          limit,
+	}, ""
+}
+
+func (h *Handler) ListIssues(c *gin.Context) {
+	filter, errMsg := h.parseIssueFilter(c)
+	if errMsg != "" {
+		response.BadRequest(c, errMsg)
+		return
 	}
 
 	result, err := h.svc.ListIssues(filter)
@@ -243,56 +395,15 @@ func (h *Handler) ListIssues(c *gin.Context) {
 }
 
 func (h *Handler) ShareText(c *gin.Context) {
-	categoryID, _ := strconv.ParseUint(c.Query("category_id"), 10, 64)
-
-	assignedToRaw := c.Query("assigned_to")
-	var assignedTo uint64
-	if assignedToRaw == "me" {
-		claims := h.getClaims(c)
-		if claims != nil {
-			assignedTo = claims.UserID
-		}
-	} else if assignedToRaw != "" {
-		assignedTo, _ = strconv.ParseUint(assignedToRaw, 10, 64)
-	}
-
-	var isArchived *bool
-	if c.Query("is_archived") != "" {
-		val := c.Query("is_archived") == "true"
-		isArchived = &val
-	}
-
-	var isOverdue *bool
-	if c.Query("is_overdue") != "" {
-		val := c.Query("is_overdue") == "true"
-		isOverdue = &val
-	}
-
-	var ids []uint64
-	if idsParam := c.Query("ids"); idsParam != "" {
-		for _, part := range strings.Split(idsParam, ",") {
-			if id, err := strconv.ParseUint(strings.TrimSpace(part), 10, 64); err == nil && id > 0 {
-				ids = append(ids, id)
-			}
-		}
+	filter, errMsg := h.parseIssueFilter(c)
+	if errMsg != "" {
+		response.BadRequest(c, errMsg)
+		return
 	}
 
 	includeCustomer := true
 	if c.Query("include_customer") == "false" {
 		includeCustomer = false
-	}
-
-	filter := domain.IssueFilter{
-		Search:     c.Query("search"),
-		Status:     c.Query("status"),
-		Prioritas:  c.Query("prioritas"),
-		CategoryID: categoryID,
-		AssignedTo: assignedTo,
-		From:       c.Query("from"),
-		To:         c.Query("to"),
-		IsArchived: isArchived,
-		IsOverdue:  isOverdue,
-		IDs:        ids,
 	}
 
 	result, err := h.svc.GenerateShareText(filter, includeCustomer)

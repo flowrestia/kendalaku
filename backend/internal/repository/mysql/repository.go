@@ -22,7 +22,7 @@ func NewRepository(db *sqlx.DB) *Repository {
 
 func (r *Repository) GetUserByEmail(email string) (*domain.User, error) {
 	var user domain.User
-	query := "SELECT id, nama, email, password_hash, role, created_at FROM users WHERE email = ?"
+	query := "SELECT id, nama, email, password_hash, role, aktif, created_at FROM users WHERE email = ?"
 	err := r.db.Get(&user, query, email)
 	if err != nil {
 		return nil, err
@@ -32,7 +32,7 @@ func (r *Repository) GetUserByEmail(email string) (*domain.User, error) {
 
 func (r *Repository) GetUserByID(id uint64) (*domain.User, error) {
 	var user domain.User
-	query := "SELECT id, nama, email, password_hash, role, created_at FROM users WHERE id = ?"
+	query := "SELECT id, nama, email, password_hash, role, aktif, created_at FROM users WHERE id = ?"
 	err := r.db.Get(&user, query, id)
 	if err != nil {
 		return nil, err
@@ -40,11 +40,45 @@ func (r *Repository) GetUserByID(id uint64) (*domain.User, error) {
 	return &user, nil
 }
 
-func (r *Repository) GetAllUsers() ([]domain.User, error) {
+func (r *Repository) GetAllUsers(onlyActive bool) ([]domain.User, error) {
 	users := make([]domain.User, 0)
-	query := "SELECT id, nama, email, role, created_at FROM users ORDER BY nama ASC"
+	query := "SELECT id, nama, email, role, aktif, created_at FROM users"
+	if onlyActive {
+		query += " WHERE aktif = 1"
+	}
+	query += " ORDER BY nama ASC"
 	err := r.db.Select(&users, query)
 	return users, err
+}
+
+func (r *Repository) CreateUser(u *domain.User) (uint64, error) {
+	query := `INSERT INTO users (nama, email, password_hash, role, aktif, created_at)
+			  VALUES (?, ?, ?, ?, ?, NOW())`
+	res, err := r.db.Exec(query, u.Nama, u.Email, u.PasswordHash, u.Role, u.Aktif)
+	if err != nil {
+		return 0, err
+	}
+	id, err := res.LastInsertId()
+	return uint64(id), err
+}
+
+func (r *Repository) UpdateUser(id uint64, nama, role string) error {
+	query := "UPDATE users SET nama = ?, role = ? WHERE id = ?"
+	_, err := r.db.Exec(query, nama, role, id)
+	return err
+}
+
+func (r *Repository) SetUserActive(id uint64, aktif bool) error {
+	query := "UPDATE users SET aktif = ? WHERE id = ?"
+	_, err := r.db.Exec(query, aktif, id)
+	return err
+}
+
+func (r *Repository) CountActiveAdmins() (int, error) {
+	var count int
+	query := "SELECT COUNT(*) FROM users WHERE role = 'admin' AND aktif = 1"
+	err := r.db.Get(&count, query)
+	return count, err
 }
 
 func (r *Repository) UpdateUserPassword(id uint64, passwordHash string) error {
@@ -297,7 +331,9 @@ func (r *Repository) ListIssues(filter domain.IssueFilter) ([]domain.OrderIssue,
 		args = append(args, filter.CategoryID)
 	}
 
-	if filter.AssignedTo > 0 {
+	if filter.UnassignedOnly {
+		conditions = append(conditions, "oi.assigned_to IS NULL")
+	} else if filter.AssignedTo > 0 {
 		conditions = append(conditions, "oi.assigned_to = ?")
 		args = append(args, filter.AssignedTo)
 	}
@@ -350,6 +386,24 @@ func (r *Repository) ListIssues(filter domain.IssueFilter) ([]domain.OrderIssue,
 	}
 	offset := (filter.Page - 1) * filter.Limit
 
+	orderDir := "DESC"
+	if strings.EqualFold(filter.Order, "asc") {
+		orderDir = "ASC"
+	}
+
+	sortExprMap := map[string]string{
+		"created_at":   "oi.created_at",
+		"tenggat_at":   "oi.tenggat_at",
+		"prioritas":    "CASE oi.prioritas WHEN 'kritis' THEN 4 WHEN 'tinggi' THEN 3 WHEN 'sedang' THEN 2 WHEN 'rendah' THEN 1 ELSE 0 END",
+		"status":       "oi.status",
+		"kode_kendala": "oi.kode_kendala",
+	}
+	sortExpr, ok := sortExprMap[strings.ToLower(filter.SortBy)]
+	if !ok {
+		sortExpr = "oi.created_at"
+	}
+	orderByClause := fmt.Sprintf("%s %s, oi.id DESC", sortExpr, orderDir)
+
 	dataQuery := fmt.Sprintf(`
 		SELECT 
 			oi.id, oi.kode_kendala, oi.order_id, oi.category_id, oi.judul, oi.deskripsi, 
@@ -368,8 +422,8 @@ func (r *Repository) ListIssues(filter domain.IssueFilter) ([]domain.OrderIssue,
 		LEFT JOIN users u_assigned ON oi.assigned_to = u_assigned.id
 		JOIN users u_creator ON oi.created_by = u_creator.id
 		%s
-		ORDER BY oi.created_at DESC
-		LIMIT ? OFFSET ?`, whereClause)
+		ORDER BY %s
+		LIMIT ? OFFSET ?`, whereClause, orderByClause)
 
 	args = append(args, filter.Limit, offset)
 

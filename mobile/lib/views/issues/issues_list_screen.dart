@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 import '../widgets/design_system.dart';
@@ -106,19 +107,23 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
     final filter = ref.watch(issueFilterProvider);
     final authState = ref.watch(authProvider);
 
+    final isDefaultSort = filter.sortBy == 'created_at' && filter.order == 'desc';
     final hasActiveFilters = filter.status != null ||
         filter.prioritas != null ||
         filter.categoryId != null ||
+        filter.assignedTo != null ||
         filter.from != null ||
         filter.to != null ||
         (filter.isArchived ?? false) ||
-        (filter.isOverdue ?? false);
+        (filter.isOverdue ?? false) ||
+        !isDefaultSort;
 
     final userId = authState.user?.id;
     final isSemuaActive = filter.status == null &&
         filter.prioritas == null &&
         (filter.isOverdue == null || filter.isOverdue == false) &&
-        filter.assignedTo == null;
+        filter.assignedTo == null &&
+        isDefaultSort;
     final isOverdueActive = filter.isOverdue == true;
     final isHighPriorityActive = filter.prioritas == 'tinggi,kritis';
     final isMyIssuesActive = filter.assignedTo == 'me' || (userId != null && filter.assignedTo == userId);
@@ -225,8 +230,8 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
       floatingActionButton: (_isSelectionMode || isWide)
           ? null
           : FloatingActionButton.extended(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.getPrimary(context),
+              foregroundColor: AppColors.getOnPrimary(context),
               elevation: 4,
               icon: const Icon(Icons.add_task_rounded),
               label: const Text('+ Lapor Kendala', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -258,7 +263,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: AppColors.getCardColor(context),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppColors.getCardRadius(context)),
             border: Border.all(color: AppColors.getCardBorder(context).withValues(alpha: 0.7)),
             boxShadow: AppColors.cardShadow(context),
           ),
@@ -275,15 +280,11 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [AppColors.primary, AppColors.primaryLight],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
+                            gradient: AppColors.getHeroGradient(context),
                             borderRadius: BorderRadius.circular(10),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.25),
+                                color: AppColors.getPrimary(context).withValues(alpha: 0.25),
                                 blurRadius: 8,
                                 offset: const Offset(0, 3),
                               ),
@@ -302,10 +303,11 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                             children: [
                               Text(
                                 'KendalaKu',
-                                style: TextStyle(
+                                style: AppTheme.brandScriptStyle(
+                                  context,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 18,
-                                  color: isDark ? Colors.white : AppColors.primaryDark,
+                                  color: AppColors.getTextMain(context),
                                   letterSpacing: -0.3,
                                 ),
                               ),
@@ -341,7 +343,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                       IconButton(
                         style: IconButton.styleFrom(
                           backgroundColor: hasActiveFilters
-                              ? AppColors.primaryContainer
+                              ? AppColors.getPrimaryContainer(context)
                               : AppColors.getCardBorder(context).withValues(alpha: 0.2),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
@@ -351,7 +353,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                             Icon(
                               Icons.tune_rounded,
                               size: 20,
-                              color: hasActiveFilters ? AppColors.primary : AppColors.getTextMain(context),
+                              color: hasActiveFilters ? AppColors.getPrimary(context) : AppColors.getTextMain(context),
                             ),
                             if (hasActiveFilters)
                               Positioned(
@@ -439,7 +441,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
         ),
 
         // Active filter badge bar
-        if (hasActiveFilters && !isSemuaActive) _buildActiveFilterBar(filter),
+        if (hasActiveFilters) _buildActiveFilterBar(filter),
 
         const SizedBox(height: 6),
 
@@ -636,7 +638,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                     const SizedBox(width: 8),
                     IconButton(
                       style: IconButton.styleFrom(
-                        backgroundColor: hasActiveFilters ? AppColors.primaryContainer : AppColors.getCardColor(context),
+                        backgroundColor: hasActiveFilters ? AppColors.getPrimaryContainer(context) : AppColors.getCardColor(context),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                           side: BorderSide(color: AppColors.getCardBorder(context)),
@@ -645,7 +647,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                       icon: Icon(
                         Icons.tune_rounded,
                         size: 18,
-                        color: hasActiveFilters ? AppColors.primary : AppColors.getTextMain(context),
+                        color: hasActiveFilters ? AppColors.getPrimary(context) : AppColors.getTextMain(context),
                       ),
                       tooltip: 'Filter Detail',
                       onPressed: _openFilter,
@@ -662,7 +664,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                 isMyIssuesActive: isMyIssuesActive,
               ),
 
-              if (hasActiveFilters && !isSemuaActive) _buildActiveFilterBar(filter),
+              if (hasActiveFilters) _buildActiveFilterBar(filter),
 
               const SizedBox(height: 4),
 
@@ -826,7 +828,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                         children: [
                           PastelIconBox(
                             icon: Icons.description_outlined,
-                            color: AppColors.primary,
+                            color: AppColors.getPrimary(context),
                             size: 68,
                             iconSize: 34,
                           ),
@@ -916,13 +918,38 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
     );
   }
 
+  String _formatSortChipLabel(String sortBy, String order) {
+    final dirLabel = order == 'asc' ? 'Naik' : 'Turun';
+    switch (sortBy) {
+      case 'tenggat_at':
+        return 'Urutkan: Tenggat ($dirLabel)';
+      case 'prioritas':
+        return 'Urutkan: Prioritas ($dirLabel)';
+      case 'status':
+        return 'Urutkan: Status ($dirLabel)';
+      case 'kode_kendala':
+        return 'Urutkan: Kode ($dirLabel)';
+      default:
+        return order == 'asc' ? 'Urutkan: Terlama' : 'Urutkan: Terbaru';
+    }
+  }
+
   Widget _buildActiveFilterBar(IssueFilterState filter) {
-    return Container(
-      height: 32,
-      margin: const EdgeInsets.only(top: 6),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+    final isCustomSort = filter.sortBy != 'created_at' || filter.order != 'desc';
+    final assignedText = filter.assignedTo == 'unassigned'
+        ? 'Petugas: Belum Ditugaskan'
+        : (filter.assignedTo == 'me'
+            ? 'Petugas: Saya'
+            : (filter.assignedToLabel != null
+                ? 'Petugas: ${filter.assignedToLabel}'
+                : 'Petugas: #${filter.assignedTo}'));
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           if (filter.status != null)
             _buildFilterChip('Status: ${filter.status}', () {
@@ -936,6 +963,14 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
             _buildFilterChip('Kategori Terpilih', () {
               ref.read(issueFilterProvider.notifier).updateFilter((s) => s.copyWith(clearCategory: true));
             }),
+          if (filter.assignedTo != null)
+            _buildFilterChip(assignedText, () {
+              ref.read(issueFilterProvider.notifier).updateFilter((s) => s.copyWith(clearAssigned: true));
+            }),
+          if (isCustomSort)
+            _buildFilterChip(_formatSortChipLabel(filter.sortBy, filter.order), () {
+              ref.read(issueFilterProvider.notifier).updateFilter((s) => s.copyWith(resetSort: true));
+            }),
           if (filter.isArchived == true)
             _buildFilterChip('Arsip', () {
               ref.read(issueFilterProvider.notifier).updateFilter((s) => s.copyWith(clearArchived: true));
@@ -944,6 +979,16 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
             _buildFilterChip('${filter.from} s/d ${filter.to}', () {
               ref.read(issueFilterProvider.notifier).updateFilter((s) => s.copyWith(clearFrom: true, clearTo: true));
             }),
+          ActionChip(
+            key: const Key('active_filter_reset_chip'),
+            label: const Text('Reset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.statusRejected)),
+            visualDensity: VisualDensity.compact,
+            side: BorderSide(color: AppColors.statusRejected.withValues(alpha: 0.4)),
+            onPressed: () {
+              _searchController.clear();
+              ref.read(issueFilterProvider.notifier).reset();
+            },
+          ),
         ],
       ),
     );
@@ -971,7 +1016,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
         icon: const Icon(Icons.checklist_rounded, size: 16),
         label: const Text('Pilih'),
         style: TextButton.styleFrom(
-          foregroundColor: isDark ? AppColors.primaryLight : AppColors.primary,
+          foregroundColor: AppColors.getPrimary(context),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           minimumSize: const Size(0, 32),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1038,7 +1083,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                             ? Icons.check_box_rounded
                             : Icons.check_box_outline_blank_rounded,
                         size: 18,
-                        color: AppColors.primary,
+                        color: AppColors.getPrimary(context),
                       ),
                       label: Text(
                         _selectedIds.length == items.length && items.isNotEmpty
@@ -1086,8 +1131,8 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                       icon: const Icon(Icons.check_rounded, size: 14),
                       label: const Text('Selesai'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppColors.getPrimary(context),
+                        foregroundColor: AppColors.getOnPrimary(context),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         minimumSize: const Size(0, 32),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1128,22 +1173,25 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: AppColors.primaryContainer,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.1),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+            if (AppColors.brand(context).useCourtsideIllustrations)
+              const CourtsideBotanicalIllustration(useHeart: false, size: 84)
+            else
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: AppColors.getPrimaryContainer(context),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.getPrimary(context).withValues(alpha: 0.1),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Icon(Icons.inbox_rounded, size: 40, color: AppColors.getPrimary(context)),
               ),
-              child: const Icon(Icons.inbox_rounded, size: 40, color: AppColors.primary),
-            ),
             const SizedBox(height: 16),
             Text(
               emptyText,
@@ -1163,9 +1211,11 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
               icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
               label: const Text('Reset Filter'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                foregroundColor: AppColors.getPrimary(context),
+                side: BorderSide(color: AppColors.getPrimary(context)),
+                shape: AppColors.brand(context).usePillButtons
+                    ? const StadiumBorder()
+                    : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ],
@@ -1179,11 +1229,13 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
     required IconData icon,
     required bool isSelected,
     required VoidCallback onTap,
-    Color accentColor = AppColors.primary,
+    Color? accentColor,
   }) {
+    final brand = AppColors.brand(context);
     final isDark = AppColors.isDark(context);
-    final bgActive = accentColor;
-    final fgActive = Colors.white;
+    final effectiveAccent = accentColor ?? brand.primary;
+    final bgActive = effectiveAccent;
+    final fgActive = accentColor == null ? brand.onPrimary : Colors.white;
     final bgInactive = AppColors.getCardColor(context);
     final fgInactive = AppColors.getTextMain(context);
 
@@ -1199,13 +1251,13 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
             color: isSelected ? bgActive : bgInactive,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: isSelected ? accentColor : AppColors.getCardBorder(context).withValues(alpha: 0.8),
+              color: isSelected ? effectiveAccent : AppColors.getCardBorder(context).withValues(alpha: 0.8),
               width: 1.2,
             ),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: accentColor.withValues(alpha: 0.3),
+                      color: effectiveAccent.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -1218,7 +1270,7 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
               Icon(
                 icon,
                 size: 15,
-                color: isSelected ? fgActive : (isDark ? Colors.white70 : accentColor),
+                color: isSelected ? fgActive : (isDark ? Colors.white70 : effectiveAccent),
               ),
               const SizedBox(width: 6),
               Text(
