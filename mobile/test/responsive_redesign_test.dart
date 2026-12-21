@@ -169,7 +169,7 @@ void main() {
     ];
   }
 
-  group('A. Responsive Layout Tests (Learnova LMS Redesign)', () {
+  group('Responsif: Layout Web & Mobile', () {
     testWidgets('1. Layar Lebar (1280x800): MainShell menampilkan sidebar kiri ~240px dan top bar', (tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -337,7 +337,7 @@ void main() {
     });
   });
 
-  group('B. Narrow Screen & Large Text Overflow Audit (320dp, 360dp, textScaler 1.3)', () {
+  group('Responsif: Layar Sempit 320dp/360dp & Teks Besar 1.3', () {
     testWidgets('1. Layar Sempit 320dp dengan textScaler 1.3: DashboardScreen tidak overflow', (tester) async {
       tester.view.physicalSize = const Size(320, 600);
       tester.view.devicePixelRatio = 1.0;

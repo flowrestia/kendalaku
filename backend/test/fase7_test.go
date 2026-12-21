@@ -10,7 +10,7 @@ import (
 	"github.com/flowrestia/kendalaku/backend/internal/domain"
 )
 
-func TestChangePasswordEndpoints(t *testing.T) {
+func TestAuthChangePassword_RouterAndValidation(t *testing.T) {
 	r := setupTestRouter(t)
 
 	// Helper login untuk mendapatkan token

@@ -32,7 +32,7 @@ class _MockAuthNotifier extends AuthNotifier {
 }
 
 void main() {
-  group('UI/UX Unit Tests KendalaKu (Fase 4)', () {
+  group('State Machine & Utilities', () {
     test('State Machine: Transisi valid dari status "baru"', () {
       final nextStatuses = StatusTransitionModal.getValidNextStatuses('baru');
       expect(nextStatuses, contains('sedang_diproses'));
@@ -90,7 +90,7 @@ void main() {
     });
   });
 
-  group('Modal Transisi Status Widget Tests', () {
+  group('Modal Transisi Status', () {
     testWidgets('Hanya opsi valid yang ditampilkan saat currentStatus = baru', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -189,7 +189,7 @@ void main() {
   });
 
 
-  group('Issue Wizard Screen Widget Tests', () {
+  group('Wizard: Lapor Kendala', () {
     testWidgets('Wizard langkah 3 menampilkan semua pilihan prioritas sesuai backend', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
@@ -264,7 +264,7 @@ void main() {
     });
   });
 
-  group('Issues List Screen Quick Filter Chips (Fase 5)', () {
+  group('Issues List: Quick Filter Chips', () {
     testWidgets('Menampilkan chip filter cepat: Semua, Terlambat, Prioritas Tinggi/Kritis, Milik Saya', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
@@ -332,7 +332,7 @@ void main() {
     });
   });
 
-  group('Dashboard Screen Widget Tests (Fase 5)', () {
+  group('Dashboard: Ringkasan & Grafik', () {
     testWidgets('Menampilkan sapaan, kartu ringkasan, donat kategori, dan bagian perhatian', (tester) async {
       tester.view.physicalSize = const Size(800, 1400);
       tester.view.devicePixelRatio = 1.0;
@@ -465,7 +465,7 @@ void main() {
     });
   });
 
-  group('Kelola Kategori Widget Tests (Fase 5)', () {
+  group('Kelola Kategori', () {
     testWidgets('Menampilkan daftar kategori, SLA, dan dapat membuka dialog tambah kategori', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
@@ -537,7 +537,7 @@ void main() {
     });
   });
 
-  group('WhatsApp Feature Tests (Fase 6B)', () {
+  group('WhatsApp: Utilitas & Pratinjau', () {
     test('WhatsAppUtil: Normalisasi nomor telepon ke format internasional', () {
       expect(WhatsAppUtil.normalizePhoneNumber('0812-3456-7890'), equals('6281234567890'));
       expect(WhatsAppUtil.normalizePhoneNumber('0812 3456 789'), equals('628123456789'));
@@ -722,7 +722,9 @@ void main() {
 
       expect(find.text('Batal Pilih Semua'), findsNothing);
     });
+  });
 
+  group('Settings: Daftar Petugas & Riwayat Aktivitas', () {
     testWidgets('Settings: Sheet Daftar Petugas dengan JSON asli (termasuk user tanpa email) dan Sheet Riwayat Aktivitas (status_sebelumnya kosong)', (tester) async {
       // 1. JSON Asli Users (user id 2 tanpa email)
       final rawUsersJson = [
@@ -886,7 +888,7 @@ void main() {
   });
 
   // ---------------- WIDGET TESTS FASE 6 ----------------
-  group('Fase 6 Teamwork & Roles Tests', () {
+  group('Roles & Teamwork', () {
     final sampleIssueForReassign = OrderIssue(
       id: 99,
       kodeKendala: 'KND-99',
@@ -1103,7 +1105,7 @@ void main() {
     });
   });
 
-  group('Fase 7 Widget Tests (Template Catatan Penyelesaian & Mode Tema)', () {
+  group('Tema & Template Penyelesaian', () {
     testWidgets('Template catatan penyelesaian muncul saat status selesai dipilih dan mengisi kolom saat di-tap', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

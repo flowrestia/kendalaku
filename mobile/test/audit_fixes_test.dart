@@ -56,7 +56,7 @@ void main() {
     );
   }
 
-  group('LoginScreen Demo Flag Tests (A.1 & A.7)', () {
+  group('Auth & Login: Demo Flag', () {
     testWidgets('Saat DEMO_MODE nonaktif: form kosong dan chip Akun Demo tersembunyi', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -101,7 +101,7 @@ void main() {
     });
   });
 
-  group('ReassignModal Widget Tests (A.7)', () {
+  group('Roles & Reassign: Modal Reassign', () {
     testWidgets('Menampilkan daftar petugas (bukan admin) dan memvalidasi pilihan petugas', (tester) async {
       final issue = makeIssue();
       await tester.pumpWidget(
@@ -138,7 +138,7 @@ void main() {
     });
   });
 
-  group('ReportsScreen Widget Tests (A.7)', () {
+  group('Reports & Export: Layar Laporan', () {
     testWidgets('Menampilkan metrik rekap, chip preset, dan tombol Ekspor CSV', (tester) async {
       final recap = ReportRecap(
         totalKendala: 28,
@@ -183,7 +183,7 @@ void main() {
     });
   });
 
-  group('Error Screens Widget Tests (A.7)', () {
+  group('Error Handling: Halaman Error 404/403/500', () {
     testWidgets('NotFoundScreen, ForbiddenScreen, ServerErrorScreen menampilkan konten dan tombol Kembali ke Beranda', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: NotFoundScreen()));
       expect(find.text('KendalaKu'), findsOneWidget);
@@ -200,7 +200,7 @@ void main() {
     });
   });
 
-  group('Role & Status Menu + Dialog Hapus Tests (A.5 & A.7)', () {
+  group('Roles & Permissions: Menu Aksi & Dialog Hapus', () {
     testWidgets('Admin pada status baru melihat Edit, Arsipkan, dan Hapus permanen + dialog konfirmasi hapus', (tester) async {
       final issue = makeIssue(status: 'baru');
       bool deleteTriggered = false;

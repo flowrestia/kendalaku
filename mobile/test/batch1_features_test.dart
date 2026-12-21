@@ -145,7 +145,7 @@ void main() {
     createdByNama: 'Sonny Pratama',
   );
 
-  group('Batch 1 Widget Tests: Filter Petugas + Sort', () {
+  group('Filter & Sorting: Petugas dan Urutan', () {
     testWidgets('FilterBottomSheet & IssuesListScreen mengirim parameter assigned_to dan sort_by/order ke repository serta tampil sebagai chip aktif', (tester) async {
       final spyRepo = _SpyRepository();
       tester.view.physicalSize = const Size(412, 915);
@@ -218,7 +218,7 @@ void main() {
     });
   });
 
-  group('Batch 1 Widget Tests: Lonceng Notifikasi', () {
+  group('Dashboard: Lonceng Notifikasi', () {
     testWidgets('Lonceng menampilkan jumlah badge terlambat+jatuh tempo, membuka panel, dan tap item navigasi ke detail', (tester) async {
       String? navigatedTo;
       tester.view.physicalSize = const Size(1280, 800);
@@ -364,7 +364,7 @@ void main() {
     });
   });
 
-  group('Batch 1 Widget Tests: Draft Form Lapor Kendala', () {
+  group('Wizard: Draft Form Lapor Kendala', () {
     testWidgets('Draft tersimpan otomatis per user, tampilkan banner Lanjutkan draft?, dapat dilanjutkan maupun dibuang', (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(412, 915);
