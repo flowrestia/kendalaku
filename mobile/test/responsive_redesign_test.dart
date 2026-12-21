@@ -270,6 +270,71 @@ void main() {
       }
       expect(errB1, isNull);
     });
+
+    testWidgets('4. Layar Lebar (1280x800): Hanya 1 tombol + Lapor Kendala, salam nama depan, dan tombol kirim komentar hit-testable', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: getTestOverrides(),
+          child: const MaterialApp(
+            home: MainShell(child: IssuesListScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Salam di top bar menggunakan nama depan saja ("Sonny")
+      expect(find.textContaining(', Sonny 👋'), findsOneWidget);
+
+      // Hanya ada satu tombol "+ Lapor Kendala" (tidak ada duplikat FAB di layar lebar)
+      expect(find.text('+ Lapor Kendala'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
+
+      // Klik kartu kendala untuk membuka panel detail kanan
+      await tester.tap(find.text('KDL-202610-0101'));
+      await tester.pumpAndSettle();
+
+      // Tombol kirim komentar terlihat dan dapat di-tap (hit-testable, tidak tertutupi FAB)
+      final sendBtn = find.byIcon(Icons.send_rounded);
+      expect(sendBtn, findsOneWidget);
+      await tester.tap(sendBtn);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('5. Layar Mobile (360x640): IssueDetailScreen tombol kirim komentar tidak tertutup FAB dan dapat di-tap', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: getTestOverrides(),
+          child: const MaterialApp(
+            home: IssueDetailScreen(issueId: 101),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FloatingActionButton), findsNothing);
+      final sendBtn = find.byIcon(Icons.send_rounded);
+      expect(sendBtn, findsOneWidget);
+      await tester.tap(sendBtn);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('B. Narrow Screen & Large Text Overflow Audit (320dp, 360dp, textScaler 1.3)', () {
