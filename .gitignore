@@ -4,6 +4,7 @@ mobile/.env
 
 # Build dan dependensi
 backend/tmp/
+backups/
 *.exe
 *.log
 .dart_tool/

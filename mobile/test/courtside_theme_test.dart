@@ -128,7 +128,7 @@ void main() {
     );
   }
 
-  group('Courtside Theme Visual & Responsive Tests', () {
+  group('Tema: Courtside & Preferensi Gaya Warna', () {
     test('Palet Courtside terang & gelap sesuai spesifikasi', () {
       final light = AppBrandTheme.courtside(isDark: false);
       expect(light.primary, const Color(0xFF0E6B3F));
@@ -270,7 +270,7 @@ void main() {
     });
   });
 
-  group('Courtside No-Indigo Audit Tests Across All Screens', () {
+  group('Tema: Audit Tanpa Indigo pada Courtside', () {
     const indigoColors = <int>{
       0xFF6C5CE7,
       0xFF8E78FF,

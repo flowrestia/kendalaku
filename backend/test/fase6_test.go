@@ -13,7 +13,7 @@ import (
 	"github.com/flowrestia/kendalaku/backend/pkg/database"
 )
 
-func TestFase6Features(t *testing.T) {
+func TestTeamworkFeatures_ReassignCommentsAndArchive(t *testing.T) {
 	r := setupTestRouter(t)
 
 	// 1. Login Admin

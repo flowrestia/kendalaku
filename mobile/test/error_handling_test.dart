@@ -29,7 +29,7 @@ class _MockAuthNotifier extends AuthNotifier {
 }
 
 void main() {
-  group('ErrorMapper Unit Tests (Bagian B.1 & B.11)', () {
+  group('Error Handling: ErrorMapper', () {
     test('Koneksi timeout / putus menghasilkan pesan manusiawi tanpa nama kelas exception', () {
       final reqOptions = RequestOptions(path: '/issues');
 
@@ -182,7 +182,7 @@ void main() {
     });
   });
 
-  group('ErrorView Widget Tests (Bagian B.2 & B.11)', () {
+  group('Error Handling: ErrorView Widget', () {
     testWidgets('ErrorView menampilkan judul, penjelasan, dan tombol coba lagi yang merespons tap', (tester) async {
       bool retried = false;
       bool homeTapped = false;
@@ -237,7 +237,7 @@ void main() {
     });
   });
 
-  group('NotFoundScreen (404 Page) & Error Screens Tests', () {
+  group('Error Handling: NotFoundScreen & Error Screens', () {
     testWidgets('Halaman 404 (NotFoundScreen) menampilkan judul tanpa ganda, FilledButton beranda >= 48dp', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -302,7 +302,7 @@ void main() {
     });
   });
 
-  group('IssuesListScreen Empty State Tests (Bagian A.2, A.3, A.4)', () {
+  group('Issues List: Empty State', () {
     final adminUser = User(
       id: 1,
       nama: 'Sonny (Admin)',
@@ -389,7 +389,7 @@ void main() {
     });
   });
 
-  group('Mode Pilih & Menu Cepat IssuesListScreen Tests (Permintaan Mode Pilih)', () {
+  group('Issues List: Mode Pilih & Menu Cepat', () {
     final adminUser = User(
       id: 1,
       nama: 'Sonny (Admin)',

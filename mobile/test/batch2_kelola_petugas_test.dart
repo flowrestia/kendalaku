@@ -97,7 +97,7 @@ void main() {
     createdByNama: 'Sonny Admin',
   );
 
-  group('Batch 2 Widget Tests: Kelola Petugas & Active Dropdowns', () {
+  group('Kelola Petugas: Manajemen User & Dropdown Aktif', () {
     testWidgets('SettingsScreen: Kelola Petugas hanya tampil untuk Admin', (tester) async {
       await tester.pumpWidget(
         ProviderScope(

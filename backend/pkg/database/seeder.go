@@ -1,9 +1,11 @@
 package database
 
 import (
+	"flag"
 	"fmt"
 	"log"
 	"math/rand"
+	"os"
 	"time"
 
 	"github.com/flowrestia/kendalaku/backend/internal/domain"
@@ -12,7 +14,32 @@ import (
 )
 
 func SeedDatabase(db *sqlx.DB) error {
-	log.Println("[INFO] Memeriksa dan menjalankan database seeder idempotent...")
+	reset := os.Getenv("SEED_RESET") == "true"
+	return SeedDatabaseWithOptions(db, reset)
+}
+
+// SeedDatabaseWithOptions menjalankan seeding idempotent.
+// Jika reset=true, data kendala demo/uji dan akun non-demo dibersihkan lalu dibuat ulang.
+func SeedDatabaseWithOptions(db *sqlx.DB, reset bool) error {
+	_ = flag.Parsed()
+	log.Printf("[INFO] Memeriksa dan menjalankan database seeder (reset=%v)...", reset)
+
+	// Bersihkan data uji sisa (TEST-*) tanpa menyentuh data produksi/manual
+	if _, err := db.Exec("DELETE FROM order_issues WHERE kode_kendala LIKE 'TEST-%'"); err != nil {
+		return fmt.Errorf("gagal membersihkan data uji TEST-*: %w", err)
+	}
+
+	if reset {
+		log.Println("[INFO] SEED_RESET aktif: membersihkan data kendala demo dan akun non-demo...")
+		if _, err := db.Exec("DELETE FROM order_issues"); err != nil {
+			return fmt.Errorf("gagal reset order_issues: %w", err)
+		}
+		if _, err := db.Exec(
+			"DELETE FROM users WHERE email NOT IN ('admin@kendalaku.com', 'petugas1@kendalaku.com', 'petugas2@kendalaku.com')",
+		); err != nil {
+			return fmt.Errorf("gagal reset akun non-demo: %w", err)
+		}
+	}
 
 	// 1. Seed Users (1 admin, 2 petugas)
 	passwordDefault, _ := hash.MakePassword("password123")
