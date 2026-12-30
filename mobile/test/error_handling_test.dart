@@ -521,7 +521,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byTooltip("Klik 'Pilih' untuk memilih beberapa kendala"), findsOneWidget);
+        expect(find.text('Pilih'), findsOneWidget);
+        expect(find.byTooltip("Klik 'Pilih' untuk memilih beberapa kendala"), findsNothing);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
@@ -544,7 +545,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text("Tekan lama untuk mode pilih"), findsOneWidget);
+        expect(find.text('Pilih'), findsOneWidget);
+        expect(find.text("Tekan lama untuk mode pilih"), findsNothing);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }

@@ -131,13 +131,13 @@ class DashboardScreen extends ConsumerWidget {
         _buildMobileGreetingHeader(context, user, summary.terlambat + summary.jatuhTempoSegera),
         const SizedBox(height: 14),
 
-        // 2. Gradient Hero Card (Learnova style)
+        // 2. Gradient Hero Card
         GradientHeroCard(
           title: 'Beranda KendalaKu',
           subtitle: attentionCount > 0
-              ? '$attentionCount kendala butuh perhatian segera (terlambat / baru).'
-              : 'Operasional lancar! Tidak ada kendala mendesak.',
-          badgeText: user != null ? 'Selamat bertugas, ${user.nama} (${user.role})' : 'Pusat Kontrol Kendala',
+              ? '$attentionCount kendala butuh perhatian'
+              : 'Semua kendala terkendali',
+          badgeText: user != null ? 'Halo, ${user.nama.split(' ').first}' : 'Ringkasan',
           badgeIcon: Icons.shield_outlined,
           action: FilledButton(
             onPressed: () => context.go('/issues'),
@@ -399,62 +399,62 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  // Baris StatCard geser horizontal untuk mobile
+  // Grid 2x2 StatCard untuk mobile agar semua 4 metrik langsung terlihat tanpa scroll horizontal
   Widget _buildMobileStatCardsRow(BuildContext context, DashboardSummary summary) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 150,
-            child: StatCard(
-              title: 'Total Kendala',
-              value: summary.total.toString(),
-              icon: Icons.layers_rounded,
-              iconColor: AppColors.getPrimary(context),
-              iconBgColor: AppColors.getPrimary(context).withValues(alpha: 0.12),
-              onTap: () => context.go('/issues'),
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: StatCard(
+                title: 'Total Kendala',
+                value: summary.total.toString(),
+                icon: Icons.layers_rounded,
+                iconColor: AppColors.getPrimary(context),
+                iconBgColor: AppColors.getPrimary(context).withValues(alpha: 0.12),
+                onTap: () => context.go('/issues'),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 150,
-            child: StatCard(
-              title: 'Terlambat SLA',
-              value: summary.terlambat.toString(),
-              icon: Icons.alarm_rounded,
-              iconColor: AppColors.statusRejected,
-              iconBgColor: AppColors.statusRejectedBg,
-              onTap: () => context.go('/issues'),
+            const SizedBox(width: 12),
+            Expanded(
+              child: StatCard(
+                title: 'Terlambat SLA',
+                value: summary.terlambat.toString(),
+                icon: Icons.alarm_rounded,
+                iconColor: AppColors.statusRejected,
+                iconBgColor: AppColors.statusRejectedBg,
+                onTap: () => context.go('/issues'),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 140,
-            child: StatCard(
-              title: 'Baru',
-              value: summary.baru.toString(),
-              icon: Icons.fiber_new_rounded,
-              iconColor: AppColors.statusNew,
-              iconBgColor: AppColors.statusNewBg,
-              onTap: () => context.go('/issues'),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: StatCard(
+                title: 'Baru',
+                value: summary.baru.toString(),
+                icon: Icons.fiber_new_rounded,
+                iconColor: AppColors.statusNew,
+                iconBgColor: AppColors.statusNewBg,
+                onTap: () => context.go('/issues'),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 140,
-            child: StatCard(
-              title: 'Selesai',
-              value: summary.selesai.toString(),
-              icon: Icons.check_circle_rounded,
-              iconColor: AppColors.statusResolved,
-              iconBgColor: AppColors.statusResolvedBg,
-              onTap: () => context.go('/issues'),
+            const SizedBox(width: 12),
+            Expanded(
+              child: StatCard(
+                title: 'Selesai',
+                value: summary.selesai.toString(),
+                icon: Icons.check_circle_rounded,
+                iconColor: AppColors.statusResolved,
+                iconBgColor: AppColors.statusResolvedBg,
+                onTap: () => context.go('/issues'),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 

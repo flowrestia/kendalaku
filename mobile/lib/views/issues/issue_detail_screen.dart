@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_util.dart';
 import '../../core/utils/icon_util.dart';
@@ -370,6 +373,7 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
     final issueAsync = ref.watch(issueDetailProvider(widget.issueId));
     final transitionsAsync = ref.watch(issueTransitionsProvider(widget.issueId));
     final commentsAsync = ref.watch(issueCommentsProvider(widget.issueId));
+    final attachmentsAsync = ref.watch(issueAttachmentsProvider(widget.issueId));
     final authState = ref.watch(authProvider);
     final currentUser = authState.user;
     final isAdmin = currentUser?.role == 'admin';
@@ -555,7 +559,7 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                StatusBadge(status: issue.status),
+                                Flexible(child: StatusBadge(status: issue.status)),
                               ],
                             ),
                             const SizedBox(height: 12),
@@ -708,6 +712,25 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
                                 DateUtil.formatFull(issue.resolvedAt),
                               ),
                             ],
+                            const SizedBox(height: 14),
+                            Divider(height: 1, color: AppColors.getCardBorder(context)),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Informasi Pesanan Terkait',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13.5,
+                                color: AppColors.getTextMain(context),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            _buildDetailRow(Icons.local_shipping_outlined, 'No. Resi / Pesanan', issue.kodePesanan),
+                            const SizedBox(height: 10),
+                            _buildDetailRow(Icons.badge_outlined, 'Nama Pelanggan', issue.namaPelanggan),
+                            if (issue.produkPesanan != null && issue.produkPesanan!.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              _buildDetailRow(Icons.inventory_2_outlined, 'Produk Pakan', issue.produkPesanan!),
+                            ],
                           ],
                         ),
                       ),
@@ -749,31 +772,14 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
                         ),
                         const SizedBox(height: 14),
                       ],
+                      const SizedBox(height: 6),
 
-                      // Pesanan Terkait Card
-                      AppCard(
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Informasi Pesanan Terkait',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                                color: AppColors.getTextMain(context),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            _buildDetailRow(Icons.receipt_rounded, 'Nomor Pesanan', issue.kodePesanan),
-                            const SizedBox(height: 10),
-                            _buildDetailRow(Icons.badge_outlined, 'Nama Pelanggan', issue.namaPelanggan),
-                            if (issue.produkPesanan != null && issue.produkPesanan!.isNotEmpty) ...[
-                              const SizedBox(height: 10),
-                              _buildDetailRow(Icons.inventory_2_outlined, 'Produk', issue.produkPesanan!),
-                            ],
-                          ],
-                        ),
+                      // Lampiran Foto / PDF
+                      _buildAttachmentsSection(
+                        context,
+                        issue,
+                        attachmentsAsync,
+                        canUploadOrDelete: canModify || (currentUser != null && issue.createdBy == currentUser.id),
                       ),
                       const SizedBox(height: 20),
 
@@ -1079,6 +1085,260 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
   }
 
   // Kolom Tulis Komentar Menempel di Bawah (Sticky Comment Bar)
+  Widget _buildAttachmentsSection(
+    BuildContext context,
+    OrderIssue issue,
+    AsyncValue<List<IssueAttachment>> attachmentsAsync, {
+    required bool canUploadOrDelete,
+  }) {
+    final primary = AppColors.getPrimary(context);
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.attach_file_rounded, size: 18, color: primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Lampiran',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: AppColors.getTextMain(context),
+                  ),
+                ),
+              ),
+              if (canUploadOrDelete)
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => _pickAndUploadAttachment(issue.id),
+                  icon: const Icon(Icons.photo_library_outlined, size: 16),
+                  label: const Text('Lampirkan', style: TextStyle(fontSize: 12)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          attachmentsAsync.when(
+            data: (items) {
+              if (items.isEmpty) {
+                return Text(
+                  'Belum ada lampiran foto.',
+                  style: TextStyle(fontSize: 12, color: AppColors.getTextMuted(context)),
+                );
+              }
+              return Column(
+                children: items.map((att) {
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.getSubtleSurfaceColor(context),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.getCardBorder(context)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          att.isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+                          size: 20,
+                          color: primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                att.namaFile,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.getTextMain(context),
+                                ),
+                              ),
+                              if (att.createdAt.isNotEmpty)
+                                Text(
+                                  DateUtil.formatShort(att.createdAt),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 10.5, color: AppColors.getTextMuted(context)),
+                                ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.visibility_outlined, size: 18),
+                          tooltip: 'Lihat / Bagikan',
+                          constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _openAttachmentPreview(issue.id, att),
+                        ),
+                        if (canUploadOrDelete)
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.statusRejected),
+                            tooltip: 'Hapus Lampiran',
+                            constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+                            padding: EdgeInsets.zero,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _confirmDeleteAttachment(issue.id, att),
+                          ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+            loading: () => Text(
+              'Memuat lampiran...',
+              style: TextStyle(fontSize: 12, color: AppColors.getTextMuted(context)),
+            ),
+            error: (e, _) => Text(
+              ErrorMapper.getMessage(e),
+              style: const TextStyle(fontSize: 12, color: AppColors.statusRejected),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickAndUploadAttachment(int issueId) async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+
+      final Uint8List bytes = await picked.readAsBytes();
+      if (bytes.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('File kosong atau gagal dibaca.'), backgroundColor: AppColors.statusRejected),
+        );
+        return;
+      }
+      if (bytes.length > 5 * 1024 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ukuran file maksimal 5 MB.'), backgroundColor: AppColors.statusRejected),
+        );
+        return;
+      }
+
+      await ref.read(repositoryProvider).uploadAttachment(issueId, picked.name, bytes);
+      invalidateAfterIssueMutation(ref, issueId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Lampiran ${picked.name} berhasil diunggah'), backgroundColor: AppColors.statusResolved),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ErrorMapper.getMessage(e)), backgroundColor: AppColors.statusRejected),
+        );
+      }
+    }
+  }
+
+  Future<void> _openAttachmentPreview(int issueId, IssueAttachment att) async {
+    try {
+      final bytes = await ref.read(repositoryProvider).downloadAttachmentBytes(issueId, att.id);
+      if (!mounted) return;
+      if (att.isImage) {
+        await showDialog(
+          context: context,
+          builder: (ctx) => Dialog(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(att.namaFile, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.share_outlined),
+                        onPressed: () => Share.shareXFiles([XFile.fromData(bytes, name: att.namaFile)]),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.of(ctx).pop(),
+                      ),
+                    ],
+                  ),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 420),
+                  child: Image.memory(bytes, fit: BoxFit.contain),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        );
+      } else {
+        await Share.shareXFiles([
+          XFile.fromData(bytes, name: att.namaFile, mimeType: att.isPdf ? 'application/pdf' : null),
+        ]);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ErrorMapper.getMessage(e)), backgroundColor: AppColors.statusRejected),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteAttachment(int issueId, IssueAttachment att) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Lampiran?'),
+        content: Text('Hapus "${att.namaFile}" secara permanen?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.statusRejected),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(repositoryProvider).deleteAttachment(issueId, att.id);
+      invalidateAfterIssueMutation(ref, issueId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Lampiran berhasil dihapus')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ErrorMapper.getMessage(e)), backgroundColor: AppColors.statusRejected),
+        );
+      }
+    }
+  }
+
+  // Kolom Tulis Komentar Menempel di Bawah (Sticky Comment Bar)
   Widget _buildBottomCommentBar() {
     final isDark = AppColors.isDark(context);
 
@@ -1159,9 +1419,12 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
 
   Widget _buildDetailRow(IconData icon, String label, String value, {Widget? trailing}) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: AppColors.getTextMuted(context)),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 16, color: AppColors.getTextMuted(context)),
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
@@ -1169,18 +1432,23 @@ class _IssueDetailPaneState extends ConsumerState<IssueDetailPane> {
             children: [
               Text(
                 label,
-                style: TextStyle(fontSize: 11, color: AppColors.getTextMuted(context)),
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, color: AppColors.getTextMuted(context)),
               ),
               Text(
                 value,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.getTextMain(context)),
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.getTextMain(context)),
               ),
             ],
           ),
         ),
-        ?trailing,
+        if (trailing != null) ...[
+          const SizedBox(width: 4),
+          Flexible(child: trailing),
+        ],
       ],
     );
   }

@@ -269,111 +269,99 @@ class _IssueCardState extends State<IssueCard> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Header Bar: Kode Kendala, Status Badge, dan Menu Cepat
+                            // Band 1: Kode Kendala + Status + Menu
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
+                                if (showCheckbox) ...[
+                                  SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: Checkbox(
+                                      value: widget.isSelectionMode ? widget.isSelected : false,
+                                      activeColor: brand.primary,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                      onChanged: (val) {
+                                        widget.onToggleSelect?.call(val ?? false);
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
                                 Expanded(
-                                  child: Row(
-                                    children: [
-                                      if (showCheckbox) ...[
-                                        SizedBox(
-                                          width: 24,
-                                          height: 24,
-                                          child: Checkbox(
-                                            value: widget.isSelectionMode ? widget.isSelected : false,
-                                            activeColor: brand.primary,
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                            onChanged: (val) {
-                                              widget.onToggleSelect?.call(val ?? false);
-                                            },
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                      ],
-                                      Flexible(
-                                        child: Text(
-                                          widget.issue.kodeKendala,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 13,
-                                            color: brand.primary,
-                                            letterSpacing: 0.3,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
+                                  child: Text(
+                                    widget.issue.kodeKendala,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12.5,
+                                      color: brand.primary,
+                                      letterSpacing: 0.2,
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    StatusBadge(status: widget.issue.status),
-                                    const SizedBox(width: 2),
-                                    PopupMenuButton<String>(
-                                      icon: Icon(
-                                        Icons.more_vert_rounded,
-                                        size: 20,
-                                        color: AppColors.getTextMuted(context),
-                                      ),
-                                      tooltip: 'Menu Cepat',
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(),
-                                      onSelected: (val) => _handleMenuAction(context, val),
-                                      itemBuilder: (context) => _buildMenuItems(context),
-                                    ),
-                                  ],
+                                const SizedBox(width: 6),
+                                StatusBadge(status: widget.issue.status),
+                                PopupMenuButton<String>(
+                                  icon: Icon(
+                                    Icons.more_vert_rounded,
+                                    size: 19,
+                                    color: AppColors.getTextMuted(context),
+                                  ),
+                                  tooltip: 'Menu Cepat',
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  onSelected: (val) => _handleMenuAction(context, val),
+                                  itemBuilder: (context) => _buildMenuItems(context),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 10),
 
-                            // Judul Kendala
+                            // Band 2: Judul Kendala
                             Text(
                               widget.issue.judul,
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.getTextMain(context),
-                                height: 1.3,
+                                height: 1.35,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 8),
 
-                            // Tag Kategori & Pesanan
+                            // Resi Shopee/TikTok, Prioritas & Kategori
                             Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
+                              spacing: 6,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                PriorityBadge(prioritas: widget.issue.prioritas),
                                 Container(
                                   constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width - 80),
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: AppColors.fromHex(widget.issue.categoryWarnaHex).withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: brand.subtleSurface,
+                                    border: Border.all(color: brand.cardBorder),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(
-                                        IconUtil.getIcon(widget.issue.categoryIkon),
-                                        size: 13,
-                                        color: AppColors.fromHex(widget.issue.categoryWarnaHex),
-                                      ),
+                                      Icon(Icons.local_shipping_outlined, size: 12, color: brand.textMuted),
                                       const SizedBox(width: 4),
                                       Flexible(
                                         child: Text(
-                                          widget.issue.categoryNama,
+                                          widget.issue.kodePesanan,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.fromHex(widget.issue.categoryWarnaHex),
+                                            color: AppColors.getTextMain(context),
                                           ),
-                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     ],
@@ -383,80 +371,103 @@ class _IssueCardState extends State<IssueCard> {
                                   constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width - 80),
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: AppColors.isDark(context) ? AppColors.surfaceDark : Colors.grey.shade100,
-                                    border: Border.all(color: AppColors.getCardBorder(context).withValues(alpha: 0.5)),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: AppColors.fromHex(widget.issue.categoryWarnaHex).withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: Text(
-                                    widget.issue.kodePesanan,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.getTextMuted(context),
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        IconUtil.getIcon(widget.issue.categoryIkon),
+                                        size: 12,
+                                        color: AppColors.fromHex(widget.issue.categoryWarnaHex),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          widget.issue.categoryNama,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.fromHex(widget.issue.categoryWarnaHex),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 10),
-                            Divider(height: 1, color: AppColors.getCardBorder(context)),
-                            const SizedBox(height: 10),
 
-                            // Footer: Petugas, Tenggat, dan SLA Warning
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 10,
-                                  backgroundColor: brand.primary.withValues(alpha: 0.16),
-                                  child: Text(
-                                    widget.issue.assignedNama.isNotEmpty ? widget.issue.assignedNama[0].toUpperCase() : '?',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: brand.primary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    widget.issue.assignedNama,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.getTextMuted(context),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-
-                                Row(
-                                  children: [
-                                    Icon(
-                                      widget.issue.isOverdue
-                                          ? Icons.error_outline_rounded
-                                          : Icons.access_time_rounded,
-                                      size: 13,
-                                      color: widget.issue.isOverdue
-                                          ? AppColors.statusRejected
-                                          : AppColors.textMuted,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      DateUtil.formatRelativeSLA(widget.issue.tenggatAt, isCompleted: isDone),
+                            // Band 3: Footer Strip (Petugas + Tenggat SLA)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: brand.subtleSurface,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.person_outline_rounded, size: 14, color: brand.textMuted),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(
+                                      widget.issue.assignedNama,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: widget.issue.isOverdue ? FontWeight.w700 : FontWeight.w500,
-                                        color: widget.issue.isOverdue
-                                            ? AppColors.statusRejected
-                                            : AppColors.textMuted,
+                                        fontSize: 12,
+                                        color: brand.textMain,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ],
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: widget.issue.isOverdue
+                                            ? AppColors.statusRejected.withValues(alpha: 0.14)
+                                            : brand.surface,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            widget.issue.isOverdue
+                                                ? Icons.error_outline_rounded
+                                                : Icons.schedule_rounded,
+                                            size: 12,
+                                            color: widget.issue.isOverdue
+                                                ? AppColors.statusRejected
+                                                : brand.textMuted,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              DateUtil.formatRelativeSLA(widget.issue.tenggatAt, isCompleted: isDone),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: widget.issue.isOverdue ? FontWeight.w700 : FontWeight.w600,
+                                                color: widget.issue.isOverdue
+                                                    ? AppColors.statusRejected
+                                                    : brand.textMuted,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,6 +34,7 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
   String _selectedPrioritas = 'sedang';
   User? _selectedPetugas;
   bool _isSaving = false;
+  final List<({String name, Uint8List bytes})> _pendingAttachments = [];
 
   // Draft Persistence State
   Timer? _draftTimer;
@@ -184,6 +187,10 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
         prioritas: _selectedPrioritas,
         assignedTo: _selectedPetugas?.id,
       );
+
+      for (final att in _pendingAttachments) {
+        await repo.uploadAttachment(newIssue.id, att.name, att.bytes);
+      }
 
       _draftClearedOnSubmit = true;
       _draftTimer?.cancel();
@@ -693,7 +700,64 @@ class _IssueWizardScreenState extends ConsumerState<IssueWizardScreen> {
                   loading: () => const LinearProgressIndicator(),
                   error: (_, _) => const SizedBox(),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
+
+                // Lampiran Opsional
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Lampiran Foto (Opsional, maks 5 MB)',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.getTextMain(context)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton.icon(
+                      onPressed: () async {
+                        final picked = await ImagePicker().pickImage(
+                          source: ImageSource.gallery,
+                          imageQuality: 85,
+                        );
+                        if (picked == null) return;
+                        final bytes = await picked.readAsBytes();
+                        if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('File kosong atau melebihi batas 5 MB.'),
+                              backgroundColor: AppColors.statusRejected,
+                            ),
+                          );
+                          return;
+                        }
+                        setState(() => _pendingAttachments.add((name: picked.name, bytes: bytes)));
+                      },
+                      icon: const Icon(Icons.photo_library_outlined, size: 16),
+                      label: const Text('Pilih Foto', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+                if (_pendingAttachments.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: _pendingAttachments.asMap().entries.map((entry) {
+                      return Chip(
+                        label: Text(
+                          entry.value.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        onDeleted: () => setState(() => _pendingAttachments.removeAt(entry.key)),
+                      );
+                    }).toList(),
+                  ),
+                ],
+                const SizedBox(height: 16),
 
                 // Ringkasan Konfirmasi
                 Container(

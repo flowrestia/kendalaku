@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 enum AppThemeStyle {
   indigo,
   courtside,
+  neuro,
 }
 
 /// ThemeExtension untuk menyalurkan seluruh token gaya warna & bentuk
@@ -196,6 +197,75 @@ class AppBrandTheme extends ThemeExtension<AppBrandTheme> {
     );
   }
 
+  factory AppBrandTheme.neuro({required bool isDark}) {
+    if (isDark) {
+      return const AppBrandTheme(
+        style: AppThemeStyle.neuro,
+        primary: Color(0xFF60A5FA),
+        primaryLight: Color(0xFF93C5FD),
+        onPrimary: Color(0xFF0F172A),
+        primaryContainer: Color(0xFF253859),
+        secondary: Color(0xFF2DD4BF),
+        accentPink: Color(0xFF818CF8),
+        lightPink: Color(0xFF312E81),
+        background: Color(0xFF1A202C),
+        surface: Color(0xFF222938),
+        subtleSurface: Color(0xFF293244),
+        cardBorder: Color(0xFF323D52),
+        textMain: Color(0xFFF1F5F9),
+        textMuted: Color(0xFF94A3B8),
+        appBarBackground: Color(0xFF1A202C),
+        appBarForeground: Color(0xFFF1F5F9),
+        sidebarActiveBg: Color(0xFF253859),
+        sidebarActiveFg: Color(0xFF93C5FD),
+        stripePrimary: Color(0xFF60A5FA),
+        stripeSecondary: Color(0xFF2DD4BF),
+        heroGradient: LinearGradient(
+          colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        cardRadius: 22.0,
+        usePillButtons: true,
+        useScallopedShapes: false,
+        useScriptHeadings: false,
+        useCourtsideIllustrations: false,
+      );
+    }
+    return const AppBrandTheme(
+      style: AppThemeStyle.neuro,
+      primary: Color(0xFF3B6FD8),
+      primaryLight: Color(0xFF6492EB),
+      onPrimary: Colors.white,
+      primaryContainer: Color(0xFFDCE7FA),
+      secondary: Color(0xFF14B8A6),
+      accentPink: Color(0xFF6366F1),
+      lightPink: Color(0xFFE0E7FF),
+      background: Color(0xFFEAEFF6),
+      surface: Color(0xFFEFF3F9),
+      subtleSurface: Color(0xFFE4EAF3),
+      cardBorder: Color(0xFFDCE4F0),
+      textMain: Color(0xFF1E293B),
+      textMuted: Color(0xFF52627A),
+      appBarBackground: Color(0xFFEAEFF6),
+      appBarForeground: Color(0xFF1E293B),
+      sidebarActiveBg: Color(0xFFDCE7FA),
+      sidebarActiveFg: Color(0xFF2855B8),
+      stripePrimary: Color(0xFF3B6FD8),
+      stripeSecondary: Color(0xFF14B8A6),
+      heroGradient: LinearGradient(
+        colors: [Color(0xFF2F5EC4), Color(0xFF3B82F6)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      cardRadius: 22.0,
+      usePillButtons: true,
+      useScallopedShapes: false,
+      useScriptHeadings: false,
+      useCourtsideIllustrations: false,
+    );
+  }
+
   @override
   AppBrandTheme copyWith({
     AppThemeStyle? style,
@@ -367,7 +437,36 @@ class AppColors {
 
   static List<BoxShadow> getCardShadow(BuildContext context) {
     final dark = isDark(context);
-    final shadowBase = brand(context).textMain;
+    final currentBrand = brand(context);
+    if (currentBrand.style == AppThemeStyle.neuro) {
+      if (dark) {
+        return [
+          BoxShadow(
+            color: const Color(0xFF333E54).withValues(alpha: 0.45),
+            blurRadius: 10,
+            offset: const Offset(-4, -4),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.5),
+            blurRadius: 14,
+            offset: const Offset(6, 6),
+          ),
+        ];
+      }
+      return [
+        BoxShadow(
+          color: Colors.white.withValues(alpha: 0.9),
+          blurRadius: 12,
+          offset: const Offset(-5, -5),
+        ),
+        BoxShadow(
+          color: const Color(0xFFB8C4D8).withValues(alpha: 0.55),
+          blurRadius: 14,
+          offset: const Offset(6, 6),
+        ),
+      ];
+    }
+    final shadowBase = currentBrand.textMain;
     return [
       BoxShadow(
         color: dark ? Colors.black.withValues(alpha: 0.25) : shadowBase.withValues(alpha: 0.05),

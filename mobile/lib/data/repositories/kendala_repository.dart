@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
 import '../models/models.dart';
 
@@ -426,5 +428,73 @@ class KendalaRepository {
         'password_baru': passwordBaru,
       },
     );
+  }
+
+  // ---------------- ATTACHMENTS (issue_attachments) ----------------
+
+  Future<List<IssueAttachment>> getAttachments(int issueId) async {
+    final response = await apiClient.dio.get('/issues/$issueId/attachments');
+    final list = (response.data['data'] as List?) ?? const [];
+    return list.map((e) => IssueAttachment.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<IssueAttachment> uploadAttachment(int issueId, String fileName, Uint8List bytes) async {
+    final formData = FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: fileName),
+    });
+    final response = await apiClient.dio.post(
+      '/issues/$issueId/attachments',
+      data: formData,
+    );
+    final data = response.data['data'] as Map<String, dynamic>;
+    return IssueAttachment.fromJson(data);
+  }
+
+  Future<Uint8List> downloadAttachmentBytes(int issueId, int attachmentId) async {
+    final response = await apiClient.dio.get<List<int>>(
+      '/issues/$issueId/attachments/$attachmentId/download',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(response.data ?? const []);
+  }
+
+  Future<void> deleteAttachment(int issueId, int attachmentId) async {
+    await apiClient.dio.delete('/issues/$issueId/attachments/$attachmentId');
+  }
+
+  // Integrasi API Jeejak (Admin)
+  Future<JeejakSettings> getJeejakSettings() async {
+    final response = await apiClient.dio.get('/settings/jeejak');
+    final data = response.data['data'] as Map<String, dynamic>;
+    return JeejakSettings.fromJson(data);
+  }
+
+  Future<JeejakSettings> updateJeejakSettings({
+    required String baseUrl,
+    required String apiKey,
+    required bool isActive,
+  }) async {
+    final response = await apiClient.dio.put(
+      '/settings/jeejak',
+      data: {
+        'base_url': baseUrl,
+        'api_key': apiKey,
+        'is_active': isActive,
+      },
+    );
+    final data = response.data['data'] as Map<String, dynamic>;
+    return JeejakSettings.fromJson(data);
+  }
+
+  Future<JeejakTestResult> testJeejakConnection() async {
+    final response = await apiClient.dio.post('/integrations/jeejak/test');
+    final data = response.data['data'] as Map<String, dynamic>;
+    return JeejakTestResult.fromJson(data);
+  }
+
+  Future<JeejakSyncResult> syncJeejakResi() async {
+    final response = await apiClient.dio.post('/integrations/jeejak/sync');
+    final data = response.data['data'] as Map<String, dynamic>;
+    return JeejakSyncResult.fromJson(data);
   }
 }
