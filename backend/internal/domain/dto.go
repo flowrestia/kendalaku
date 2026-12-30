@@ -197,3 +197,34 @@ type ActivityLogItem struct {
 	CreatedAt        time.Time `db:"created_at" json:"created_at"`
 }
 
+// UpdateJeejakSettingsRequest untuk PUT /api/v1/settings/jeejak
+type UpdateJeejakSettingsRequest struct {
+	BaseURL  string `json:"base_url" binding:"required"`
+	APIKey   string `json:"api_key" binding:"required"`
+	IsActive bool   `json:"is_active"`
+}
+
+// JeejakResiItem merepresentasikan 1 item data resi dari API Jeejak / mock endpoint
+type JeejakResiItem struct {
+	OrderCode    string `json:"order_code"`
+	CustomerName string `json:"customer_name"`
+	Resi         string `json:"resi"`
+	Courier      string `json:"courier"`
+	OrderDate    string `json:"order_date"`
+	Product      string `json:"product,omitempty"`
+}
+
+// JeejakTestResponse untuk POST /api/v1/integrations/jeejak/test
+type JeejakTestResponse struct {
+	Connected  bool   `json:"connected"`
+	StatusCode int    `json:"status_code,omitempty"`
+	Message    string `json:"message"`
+}
+
+// JeejakSyncResponse untuk POST /api/v1/integrations/jeejak/sync
+type JeejakSyncResponse struct {
+	SyncedCount  int       `json:"synced_count"`
+	LastSyncedAt time.Time `json:"last_synced_at"`
+	Message      string    `json:"message"`
+}
+

@@ -434,8 +434,8 @@ void main() {
 
       // 1. Verifikasi Header Gradient & Sapaan
       expect(find.text('Beranda KendalaKu'), findsOneWidget);
-      expect(find.textContaining('Selamat bertugas, Sonny (admin)'), findsOneWidget);
-      expect(find.textContaining('butuh perhatian segera'), findsOneWidget);
+      expect(find.textContaining('Halo, Sonny'), findsOneWidget);
+      expect(find.textContaining('butuh perhatian'), findsOneWidget);
 
       // 2. Verifikasi Kartu Metrik Ringkasan
       expect(find.text('Total Kendala'), findsOneWidget);

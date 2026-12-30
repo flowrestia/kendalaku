@@ -221,10 +221,15 @@ func TestTeamworkFeatures_ReassignCommentsAndArchive(t *testing.T) {
 		// Bersihkan kendala uji sebelumnya jika ada
 		_, _ = testDB.Exec("DELETE FROM order_issues WHERE kode_kendala IN ('TEST-DUE-PAST', 'TEST-DUE-NEAR', 'TEST-DUE-FAR')")
 
+		var validOrderID uint64
+		if errOrd := testDB.Get(&validOrderID, "SELECT id FROM orders ORDER BY id ASC LIMIT 1"); errOrd != nil || validOrderID == 0 {
+			t.Fatalf("gagal mengambil order_id valid untuk uji due-soon: %v", errOrd)
+		}
+
 		// 1. Tenggat di masa lalu (tenggat_at = UTC_TIMESTAMP() - INTERVAL 2 HOUR)
 		_, errPast := testDB.Exec(`
 			INSERT INTO order_issues (kode_kendala, order_id, category_id, judul, deskripsi, prioritas, status, tenggat_at, assigned_to, is_archived, created_by, created_at, updated_at)
-			VALUES ('TEST-DUE-PAST', 1, 1, 'Uji Tenggat Lewat', 'Tenggat 2 jam lalu', 'tinggi', 'sedang_diproses', UTC_TIMESTAMP() - INTERVAL 2 HOUR, 2, 0, 1, UTC_TIMESTAMP() - INTERVAL 5 HOUR, UTC_TIMESTAMP())`)
+			VALUES ('TEST-DUE-PAST', ?, 1, 'Uji Tenggat Lewat', 'Tenggat 2 jam lalu', 'tinggi', 'sedang_diproses', UTC_TIMESTAMP() - INTERVAL 2 HOUR, 2, 0, 1, UTC_TIMESTAMP() - INTERVAL 5 HOUR, UTC_TIMESTAMP())`, validOrderID)
 		if errPast != nil {
 			t.Logf("Warning insert TEST-DUE-PAST: %v", errPast)
 		}
@@ -232,7 +237,7 @@ func TestTeamworkFeatures_ReassignCommentsAndArchive(t *testing.T) {
 		// 2. Tenggat dekat (< 24 jam, tenggat_at = UTC_TIMESTAMP() + INTERVAL 5 HOUR)
 		_, errNear := testDB.Exec(`
 			INSERT INTO order_issues (kode_kendala, order_id, category_id, judul, deskripsi, prioritas, status, tenggat_at, assigned_to, is_archived, created_by, created_at, updated_at)
-			VALUES ('TEST-DUE-NEAR', 1, 1, 'Uji Tenggat Dekat', 'Tenggat 5 jam ke depan', 'kritis', 'baru', UTC_TIMESTAMP() + INTERVAL 5 HOUR, 2, 0, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())`)
+			VALUES ('TEST-DUE-NEAR', ?, 1, 'Uji Tenggat Dekat', 'Tenggat 5 jam ke depan', 'kritis', 'baru', UTC_TIMESTAMP() + INTERVAL 5 HOUR, 2, 0, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())`, validOrderID)
 		if errNear != nil {
 			t.Logf("Warning insert TEST-DUE-NEAR: %v", errNear)
 		}
@@ -240,7 +245,7 @@ func TestTeamworkFeatures_ReassignCommentsAndArchive(t *testing.T) {
 		// 3. Tenggat jauh (> 24 jam, tenggat_at = UTC_TIMESTAMP() + INTERVAL 48 HOUR)
 		_, errFar := testDB.Exec(`
 			INSERT INTO order_issues (kode_kendala, order_id, category_id, judul, deskripsi, prioritas, status, tenggat_at, assigned_to, is_archived, created_by, created_at, updated_at)
-			VALUES ('TEST-DUE-FAR', 1, 1, 'Uji Tenggat Jauh', 'Tenggat 48 jam ke depan', 'rendah', 'baru', UTC_TIMESTAMP() + INTERVAL 48 HOUR, 2, 0, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())`)
+			VALUES ('TEST-DUE-FAR', ?, 1, 'Uji Tenggat Jauh', 'Tenggat 48 jam ke depan', 'rendah', 'baru', UTC_TIMESTAMP() + INTERVAL 48 HOUR, 2, 0, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())`, validOrderID)
 		if errFar != nil {
 			t.Logf("Warning insert TEST-DUE-FAR: %v", errFar)
 		}

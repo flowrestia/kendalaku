@@ -29,6 +29,8 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          await ApiConfig.ensureLoaded();
+          options.baseUrl = ApiConfig.baseUrl;
           final prefs = await SharedPreferences.getInstance();
           final token = prefs.getString(tokenKey);
           if (token != null && token.isNotEmpty) {

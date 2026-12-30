@@ -253,6 +253,7 @@ void invalidateAfterIssueMutation(WidgetRef ref, [int? issueId]) {
     ref.invalidate(issueDetailProvider(issueId));
     ref.invalidate(issueTransitionsProvider(issueId));
     ref.invalidate(issueCommentsProvider(issueId));
+    ref.invalidate(issueAttachmentsProvider(issueId));
   }
   ref.invalidate(dashboardSummaryProvider);
   ref.invalidate(dashboardCategoryStatsProvider);
@@ -374,6 +375,11 @@ final issueCommentsProvider = FutureProvider.autoDispose.family<List<IssueCommen
   return repo.getComments(issueId);
 });
 
+final issueAttachmentsProvider = FutureProvider.autoDispose.family<List<IssueAttachment>, int>((ref, issueId) async {
+  final repo = ref.watch(repositoryProvider);
+  return repo.getAttachments(issueId);
+});
+
 final dueSoonIssuesProvider = FutureProvider.autoDispose<List<OrderIssue>>((ref) async {
   final repo = ref.watch(repositoryProvider);
   return repo.getIssuesDueSoon(hours: 24);
@@ -430,6 +436,8 @@ class ThemeStyleNotifier extends Notifier<AppThemeStyle> {
     final saved = prefs.getString(stylePrefKey);
     if (saved == 'courtside') {
       state = AppThemeStyle.courtside;
+    } else if (saved == 'neuro') {
+      state = AppThemeStyle.neuro;
     } else if (saved == 'indigo') {
       state = AppThemeStyle.indigo;
     }
@@ -438,15 +446,23 @@ class ThemeStyleNotifier extends Notifier<AppThemeStyle> {
   Future<void> setThemeStyle(AppThemeStyle style) async {
     state = style;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      stylePrefKey,
-      style == AppThemeStyle.courtside ? 'courtside' : 'indigo',
-    );
+    final serialized = switch (style) {
+      AppThemeStyle.courtside => 'courtside',
+      AppThemeStyle.neuro => 'neuro',
+      AppThemeStyle.indigo => 'indigo',
+    };
+    await prefs.setString(stylePrefKey, serialized);
   }
 }
 
 final themeStyleProvider = NotifierProvider<ThemeStyleNotifier, AppThemeStyle>(
   ThemeStyleNotifier.new,
 );
+
+// Integrasi API Jeejak (Admin)
+final jeejakSettingsProvider = FutureProvider.autoDispose<JeejakSettings>((ref) async {
+  final repo = ref.watch(repositoryProvider);
+  return repo.getJeejakSettings();
+});
 
 

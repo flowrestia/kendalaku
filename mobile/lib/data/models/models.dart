@@ -293,6 +293,41 @@ class IssueComment {
   bool get isSistem => tipe == 'sistem';
 }
 
+class IssueAttachment {
+  final int id;
+  final int issueId;
+  final String namaFile;
+  final String path;
+  final String createdAt;
+
+  IssueAttachment({
+    required this.id,
+    required this.issueId,
+    required this.namaFile,
+    required this.path,
+    required this.createdAt,
+  });
+
+  factory IssueAttachment.fromJson(Map<String, dynamic> json) {
+    return IssueAttachment(
+      id: json['id'] as int? ?? 0,
+      issueId: json['issue_id'] as int? ?? 0,
+      namaFile: json['nama_file'] as String? ?? 'lampiran',
+      path: json['path'] as String? ?? '',
+      createdAt: json['created_at'] as String? ?? '',
+    );
+  }
+
+  bool get isPdf => namaFile.toLowerCase().endsWith('.pdf');
+  bool get isImage {
+    final lower = namaFile.toLowerCase();
+    return lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.webp');
+  }
+}
+
 class CategoryStat {
   final int categoryId;
   final String nama;
@@ -479,6 +514,78 @@ class ShareTextResult {
       text: json['text'] as String? ?? '',
       count: json['count'] as int? ?? 0,
       truncated: json['truncated'] as bool? ?? false,
+    );
+  }
+}
+
+class JeejakSettings {
+  final int id;
+  final String provider;
+  final String baseUrl;
+  final String apiKey;
+  final bool isActive;
+  final String? lastSyncedAt;
+  final String? updatedAt;
+
+  JeejakSettings({
+    this.id = 0,
+    this.provider = 'jeejak',
+    required this.baseUrl,
+    required this.apiKey,
+    required this.isActive,
+    this.lastSyncedAt,
+    this.updatedAt,
+  });
+
+  factory JeejakSettings.fromJson(Map<String, dynamic> json) {
+    return JeejakSettings(
+      id: json['id'] as int? ?? 0,
+      provider: json['provider'] as String? ?? 'jeejak',
+      baseUrl: json['base_url'] as String? ?? '',
+      apiKey: json['api_key'] as String? ?? '',
+      isActive: json['is_active'] == true || json['is_active'] == 1,
+      lastSyncedAt: json['last_synced_at'] as String?,
+      updatedAt: json['updated_at'] as String?,
+    );
+  }
+}
+
+class JeejakTestResult {
+  final bool connected;
+  final int? statusCode;
+  final String message;
+
+  JeejakTestResult({
+    required this.connected,
+    this.statusCode,
+    required this.message,
+  });
+
+  factory JeejakTestResult.fromJson(Map<String, dynamic> json) {
+    return JeejakTestResult(
+      connected: json['connected'] == true,
+      statusCode: json['status_code'] as int?,
+      message: json['message'] as String? ?? '',
+    );
+  }
+}
+
+class JeejakSyncResult {
+  final int syncedCount;
+  final String? lastSyncedAt;
+  final String message;
+
+  JeejakSyncResult({
+    required this.syncedCount,
+    this.lastSyncedAt,
+    required this.message,
+  });
+
+  factory JeejakSyncResult.fromJson(Map<String, dynamic> json) {
+    return JeejakSyncResult(
+      syncedCount: json['synced_count'] as int? ?? 0,
+      lastSyncedAt: json['last_synced_at'] as String?,
+      message: json['message'] as String? ?? '',
     );
   }
 }

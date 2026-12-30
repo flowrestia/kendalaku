@@ -20,9 +20,11 @@ class AppTheme {
     required Brightness brightness,
   }) {
     final isDark = brightness == Brightness.dark;
-    final brand = style == AppThemeStyle.courtside
-        ? AppBrandTheme.courtside(isDark: isDark)
-        : AppBrandTheme.indigo(isDark: isDark);
+    final brand = switch (style) {
+      AppThemeStyle.courtside => AppBrandTheme.courtside(isDark: isDark),
+      AppThemeStyle.neuro => AppBrandTheme.neuro(isDark: isDark),
+      AppThemeStyle.indigo => AppBrandTheme.indigo(isDark: isDark),
+    };
 
     final baseTextTheme = isDark
         ? GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme)

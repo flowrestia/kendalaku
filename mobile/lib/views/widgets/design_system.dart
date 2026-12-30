@@ -852,12 +852,13 @@ class GradientHeroCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               badgeText!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
@@ -873,6 +874,8 @@ class GradientHeroCard extends StatelessWidget {
                           children: [
                             Text(
                               title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
@@ -884,6 +887,8 @@ class GradientHeroCard extends StatelessWidget {
                               const SizedBox(height: 6),
                               Text(
                                 subtitle!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: Colors.white.withValues(alpha: 0.85),

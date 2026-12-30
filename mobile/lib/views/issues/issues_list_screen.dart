@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -257,73 +256,41 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header Card Learnova style
-        Container(
-          margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.getCardColor(context),
-            borderRadius: BorderRadius.circular(AppColors.getCardRadius(context)),
-            border: Border.all(color: AppColors.getCardBorder(context).withValues(alpha: 0.7)),
-            boxShadow: AppColors.cardShadow(context),
-          ),
+        // Header Mobile ringkas & bersih
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            gradient: AppColors.getHeroGradient(context),
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.getPrimary(context).withValues(alpha: 0.25),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.assignment_late_rounded,
-                            color: Colors.white,
-                            size: 20,
+                        Text(
+                          'Daftar Kendala',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.brandScriptStyle(
+                            context,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 21,
+                            color: AppColors.getTextMain(context),
+                            letterSpacing: -0.3,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'KendalaKu',
-                                style: AppTheme.brandScriptStyle(
-                                  context,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 18,
-                                  color: AppColors.getTextMain(context),
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                              Text(
-                                authState.user != null ? 'Halo, ${authState.user!.nama}' : 'Daftar Kendala Pesanan',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.getTextMuted(context),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                        if (authState.user != null)
+                          Text(
+                            'Halo, ${authState.user!.nama.split(' ').first}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.getTextMuted(context),
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -332,8 +299,8 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                     children: [
                       IconButton(
                         style: IconButton.styleFrom(
-                          backgroundColor: const Color(0xFF25D366).withValues(alpha: 0.15),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          backgroundColor: const Color(0xFF25D366).withValues(alpha: 0.14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         icon: const Icon(Icons.share_rounded, size: 20, color: Color(0xFF1EBE5D)),
                         tooltip: 'Kirim ke WhatsApp',
@@ -344,8 +311,9 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                         style: IconButton.styleFrom(
                           backgroundColor: hasActiveFilters
                               ? AppColors.getPrimaryContainer(context)
-                              : AppColors.getCardBorder(context).withValues(alpha: 0.2),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              : AppColors.getCardColor(context),
+                          side: BorderSide(color: AppColors.getCardBorder(context)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         icon: Stack(
                           clipBehavior: Clip.none,
@@ -373,24 +341,11 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                         tooltip: 'Filter Detail',
                         onPressed: _openFilter,
                       ),
-                      const SizedBox(width: 6),
-                      IconButton(
-                        style: IconButton.styleFrom(
-                          backgroundColor: isDark ? AppColors.surfaceDark : AppColors.getCardBorder(context).withValues(alpha: 0.2),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: Icon(Icons.logout_rounded, size: 20, color: AppColors.getTextMuted(context)),
-                        tooltip: 'Keluar',
-                        onPressed: () async {
-                          await ref.read(authProvider.notifier).logout();
-                          if (mounted) context.go('/login');
-                        },
-                      ),
                     ],
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
 
               // Search Bar
               TextField(
@@ -407,9 +362,9 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                     size: 20,
                     color: isDark ? Colors.white70 : AppColors.textMuted,
                   ),
-                  fillColor: isDark ? const Color(0xFF131D31) : AppColors.backgroundLight,
+                  fillColor: AppColors.getCardColor(context),
                   filled: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
                           icon: Icon(
@@ -996,32 +951,20 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
 
   Widget _buildListControlBar(List<OrderIssue> items, int total) {
     final isDark = AppColors.isDark(context);
-    final isWebOrDesktop = kIsWeb ||
-        defaultTargetPlatform == TargetPlatform.windows ||
-        defaultTargetPlatform == TargetPlatform.macOS ||
-        defaultTargetPlatform == TargetPlatform.linux;
-
-    final tooltipText = isWebOrDesktop
-        ? "Klik 'Pilih' untuk memilih beberapa kendala"
-        : "Tekan lama untuk mode pilih";
-
-    final pilihButton = Tooltip(
-      message: tooltipText,
-      child: TextButton.icon(
-        onPressed: () {
-          setState(() {
-            _isSelectionMode = true;
-          });
-        },
-        icon: const Icon(Icons.checklist_rounded, size: 16),
-        label: const Text('Pilih'),
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.getPrimary(context),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          minimumSize: const Size(0, 32),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-        ),
+    final pilihButton = TextButton.icon(
+      onPressed: () {
+        setState(() {
+          _isSelectionMode = true;
+        });
+      },
+      icon: const Icon(Icons.checklist_rounded, size: 16),
+      label: const Text('Pilih'),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.getPrimary(context),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        minimumSize: const Size(0, 32),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
       ),
     );
 
@@ -1052,20 +995,6 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                     pilihButton,
                   ],
                 ),
-                if (!isWebOrDesktop)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      tooltipText,
-                      textAlign: TextAlign.end,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ),
               ],
             );
           }
@@ -1140,19 +1069,6 @@ class _IssuesListScreenState extends ConsumerState<IssuesListScreen> {
                       ),
                     ),
                   ],
-                )
-              else if (!isWebOrDesktop)
-                Flexible(
-                  child: Text(
-                    tooltipText,
-                    textAlign: TextAlign.end,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
                 ),
             ],
           );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/config/api_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_util.dart';
 import '../../core/utils/error_mapper.dart';
@@ -8,6 +9,8 @@ import '../../core/utils/icon_util.dart';
 import '../../providers/app_providers.dart';
 import '../widgets/design_system.dart';
 import '../widgets/error_view.dart';
+import '../widgets/jeejak_integration_card.dart';
+import '../widgets/server_settings_dialog.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -700,6 +703,11 @@ class SettingsScreen extends ConsumerWidget {
 
             const SizedBox(height: 16),
 
+            if (user?.isAdmin ?? false) ...[
+              const JeejakIntegrationCard(),
+              const SizedBox(height: 16),
+            ],
+
             // Mode Tema (Learnova LMS style)
             AppCard(
               padding: const EdgeInsets.all(18),
@@ -795,7 +803,7 @@ class SettingsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Pilih palet Indigo klasik atau Courtside hijau-pink',
+                              'Pilih palet Indigo, Courtside, atau Neuro modern',
                               style: TextStyle(fontSize: 12, color: AppColors.getTextMuted(context)),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -813,6 +821,7 @@ class SettingsScreen extends ConsumerWidget {
                         width: double.infinity,
                         child: SegmentedButton<AppThemeStyle>(
                           key: const Key('theme_style_segmented_button'),
+                          showSelectedIcon: false,
                           segments: const [
                             ButtonSegment(
                               value: AppThemeStyle.indigo,
@@ -823,6 +832,11 @@ class SettingsScreen extends ConsumerWidget {
                               value: AppThemeStyle.courtside,
                               icon: Icon(Icons.local_florist_outlined, size: 16),
                               label: Text('Courtside', maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
+                            ButtonSegment(
+                              value: AppThemeStyle.neuro,
+                              icon: Icon(Icons.layers_outlined, size: 16),
+                              label: Text('Neuro', maxLines: 1, overflow: TextOverflow.ellipsis),
                             ),
                           ],
                           selected: {currentStyle},
@@ -835,6 +849,70 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Server API Settings
+            StatefulBuilder(
+              builder: (context, setLocalState) {
+                return AppCard(
+                  padding: EdgeInsets.zero,
+                  child: InkWell(
+                    key: const Key('settings_server_ip_tile'),
+                    borderRadius: BorderRadius.circular(AppColors.brand(context).cardRadius),
+                    onTap: () async {
+                      final saved = await ServerSettingsDialog.show(context);
+                      if (saved == true && context.mounted) {
+                        setLocalState(() {});
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      child: Row(
+                        children: [
+                          PastelIconBox(
+                            icon: Icons.dns_rounded,
+                            color: AppColors.getPrimary(context),
+                            size: 40,
+                            iconSize: 20,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Alamat Server API',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.getTextMain(context),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  ApiConfig.displayHostUrl,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.getTextMuted(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.getTextMuted(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
 
             const SizedBox(height: 24),

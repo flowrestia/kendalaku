@@ -30,9 +30,12 @@ func SeedDatabaseWithOptions(db *sqlx.DB, reset bool) error {
 	}
 
 	if reset {
-		log.Println("[INFO] SEED_RESET aktif: membersihkan data kendala demo dan akun non-demo...")
+		log.Println("[INFO] SEED_RESET aktif: membersihkan data kendala demo, pesanan demo, dan akun non-demo...")
 		if _, err := db.Exec("DELETE FROM order_issues"); err != nil {
 			return fmt.Errorf("gagal reset order_issues: %w", err)
+		}
+		if _, err := db.Exec("DELETE FROM orders"); err != nil {
+			return fmt.Errorf("gagal reset orders: %w", err)
 		}
 		if _, err := db.Exec(
 			"DELETE FROM users WHERE email NOT IN ('admin@kendalaku.com', 'petugas1@kendalaku.com', 'petugas2@kendalaku.com')",
@@ -107,33 +110,33 @@ func SeedDatabaseWithOptions(db *sqlx.DB, reset bool) error {
 		}
 	}
 
-	// 3. Seed 20 Pesanan Simulasi
+	// 3. Seed 20 Pesanan Simulasi Toko Pakan (Ayam & Bebek) dengan Resi Shopee & TikTok
 	ordersData := []struct {
 		Kode     string
 		Customer string
 		Produk   string
 		Jumlah   int
 	}{
-		{"ORD-2026-0001", "Andi Pratama", "Laptop Sleeve 14 Inch + Mouse Wireless", 2},
-		{"ORD-2026-0002", "Siti Rahmawati", "Keyboard Mechanical RGB Blue Switch", 1},
-		{"ORD-2026-0003", "Dewi Lestari", "Earphone TWS ANC Bass Boost", 1},
-		{"ORD-2026-0004", "Bambang Wijaya", "Monitor 24 Inch IPS 144Hz", 1},
-		{"ORD-2026-0005", "Rizky Firmansyah", "Webcam Full HD 1080p With Tripod", 3},
-		{"ORD-2026-0006", "Maya Anggraini", "USB Hub 7-in-1 Type-C Aluminum", 2},
-		{"ORD-2026-0007", "Doni Prasetyo", "Powerbank 20000mAh Fast Charging", 2},
-		{"ORD-2026-0008", "Eka Putri", "Desk Mat Gaming Minimalis 90x40cm", 1},
-		{"ORD-2026-0009", "Fajar Hidayat", "Stand Laptop Ergonomis Lipat", 2},
-		{"ORD-2026-0010", "Gita Gutawa", "Kabel HDMI 2.1 Ultra High Speed 3M", 4},
-		{"ORD-2026-0011", "Hendra Saputra", "Mikrofon Kondensor USB Podcast", 1},
-		{"ORD-2026-0012", "Indah Permatasari", "Cooling Pad Laptop 6 Fan Silent", 1},
-		{"ORD-2026-0013", "Joko Susilo", "Lampu Monitor Screenbar LED", 1},
-		{"ORD-2026-0014", "Kartika Sari", "Kacamata Anti Radiasi Blue Light", 2},
-		{"ORD-2026-0015", "Lukman Hakim", "Harddisk Eksternal 2TB USB 3.0", 1},
-		{"ORD-2026-0016", "Mega Utami", "Mousepad Ergonomic Wrist Rest", 3},
-		{"ORD-2026-0017", "Nadia Safitri", "Kabel Type-C to Lightning Braided 2M", 5},
-		{"ORD-2026-0018", "Oki Setiawan", "Speaker Bluetooth Portable Waterproof", 1},
-		{"ORD-2026-0019", "Pandu Wicaksono", "Smart Watch Tracker Fitness", 1},
-		{"ORD-2026-0020", "Qori Sandioriva", "Tas Ransel Laptop Anti Maling", 1},
+		{"SPXID04829174621", "Andi Pratama", "Pakan Ayam Broiler BR-1 Comfeed 5kg", 2},
+		{"TT579204819204", "Siti Rahmawati", "Pakan Bebek Petelur New Hope 10kg", 1},
+		{"SPXID04829174688", "Dewi Lestari", "Pakan Starter Ayam Pokphand 511 10kg", 1},
+		{"TT579204819315", "Bambang Wijaya", "Dedak Padi Halus Murni Pakan Bebek 10kg", 2},
+		{"SPXID04829174712", "Rizky Firmansyah", "Pakan Ayam Grower 512 Repack 5kg", 3},
+		{"TT579204819482", "Maya Anggraini", "Konsentrat Bebek Petelur KBI 5kg", 2},
+		{"SPXID04829174805", "Doni Prasetyo", "Jagung Giling Halus Pakan Ayam Kampung 5kg", 2},
+		{"TT579204819590", "Eka Putri", "Pakan Itik Grower 144 Repack 5kg", 1},
+		{"SPXID04829174931", "Fajar Hidayat", "Pur Ayam Bangkok 594 Kemasan 5kg", 2},
+		{"TT579204819671", "Gita Permata", "Voer Bebek & Entok Cepat Besar 10kg", 4},
+		{"SPXID04829175014", "Hendra Saputra", "Vitamin Unggas Vita Chicks + Elektrolit", 3},
+		{"TT579204819744", "Indah Permatasari", "Bekatul Padi Super Pakan Ternak 10kg", 2},
+		{"SPXID04829175109", "Joko Susilo", "Pakan Ayam Petelur CP 124 5kg", 2},
+		{"TT579204819820", "Kartika Sari", "Mineral & Premix Pakan Ayam Bebek 1kg", 3},
+		{"SPXID04829175240", "Lukman Hakim", "Tepung Ikan Kasar Campuran Pakan Bebek 2kg", 2},
+		{"TT579204819933", "Mega Utami", "Pakan Anak Ayam DOC 1-21 Hari 5kg", 2},
+		{"SPXID04829175382", "Nadia Safitri", "Bungkil Kedelai Pakan Ternak 5kg", 4},
+		{"TT579204820018", "Oki Setiawan", "Pur Ayam Kampung 591 Repack 5kg", 2},
+		{"SPXID04829175499", "Pandu Wicaksono", "Pakan Bebek Pedaging Super 5kg", 2},
+		{"TT579204820155", "Qori Sandioriva", "Grit Kerang Sumber Kalsium Ayam & Bebek 3kg", 1},
 	}
 
 	var orderIDs []uint64
@@ -183,16 +186,16 @@ func SeedDatabaseWithOptions(db *sqlx.DB, reset bool) error {
 	}
 
 	judulSamples := []string{
-		"Packing kayu retak saat proses wrapping",
-		"Stok gudang fisik selisih dengan pesanan sistem",
-		"Resi pengiriman tidak dapat dilacak di kurir",
-		"Pelanggan meminta perubahan alamat pengiriman mendadak",
-		"Segel kemasan terbuka sebelum pengiriman kurir",
-		"Label resi basah akibat kebocoran AC gudang",
-		"Item bonus headset belum dimasukkan dalam paket",
-		"Warna produk tidak sesuai catatan pembeli",
-		"Dimensi paket melebihi batas toleransi regulasi kurir",
-		"Verifikasi pembayaran tertahan di gateway pihak ketiga",
+		"Karung pakan bocor/sobek saat proses packing",
+		"Stok pakan BR-1 di gudang selisih dengan pesanan Shopee",
+		"Resi SPX / TikTok belum terupdate di sistem kurir",
+		"Pembeli meminta ubah varian pakan 511 ke 512 mendadak",
+		"Berat timbangan karung pakan bebek melebihi batas kargo",
+		"Label resi Shopee terlepas / basah di area loading",
+		"Pakan ayam kemasan repack kurang 1 kg menurut pembeli",
+		"Paket pakan bebek tertahan di gudang sortir ekspedisi",
+		"Kemasan pakan lembap terkena rembesan hujan saat pickup",
+		"Salah tempel resi antara pesanan Shopee dan TikTok",
 	}
 
 	for i := 1; i <= 40; i++ {
@@ -248,7 +251,7 @@ func SeedDatabaseWithOptions(db *sqlx.DB, reset bool) error {
 		}
 
 		judul := judulSamples[rng.Intn(len(judulSamples))]
-		deskripsi := fmt.Sprintf("Ditemukan kendala teknis pada penanganan pesanan nomor %d. Mohon ditindaklanjuti segera oleh tim gudang.", orderID)
+		deskripsi := fmt.Sprintf("Ditemukan kendala pada pesanan pakan ternak (ID order #%d). Mohon tim gudang cek karung, berat timbangan, dan kesesuaian resi Shopee/TikTok.", orderID)
 
 		res, err := db.Exec(`
 			INSERT INTO order_issues 
