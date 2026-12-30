@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wireframe Antarmuka Mobile — KendalaKu</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --ink: #111827;
+      --muted: #4b5563;
+      --line: #d1d5db;
+      --accent: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .doc-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 24px 32px;
+    }
+    .doc-header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    .doc-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 800;
+    }
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fafafa;
+    }
+    .nav-links a:hover {
+      background: #efefef;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-outline {
+      background: #ffffff;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+    .btn-outline:hover { background: #f3f4f6; }
+    .btn:hover { opacity: 0.92; }
+
+    .container {
+      max-width: 1320px;
+      margin: 28px auto 48px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 24px;
+    }
+    .wf-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .wf-head {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .wf-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .wf-title {
+      margin: 2px 0 4px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .wf-desc {
+      width: 100%;
+      margin: 0 0 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+      min-height: 38px;
+    }
+    .phone-frame {
+      width: 100%;
+      max-width: 300px;
+      aspect-ratio: 9 / 19.5;
+      border: 1px solid #d1d5db;
+      border-radius: 26px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 8px 24px rgba(17, 24, 39, 0.06);
+    }
+    .phone-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .wf-caption {
+      margin: 12px 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+    }
+    .wf-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      width: 100%;
+    }
+    @media print {
+      body { background: #ffffff; }
+      .doc-header .nav-bar { display: none; }
+      .wf-actions { display: none; }
+      .container {
+        display: block;
+        margin: 0;
+        padding: 0;
+      }
+      .wf-card {
+        border: none;
+        page-break-after: always;
+        break-after: page;
+        padding: 12px 0;
+      }
+      .phone-frame {
+        max-width: 320px;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="doc-header">
+    <div class="doc-header-inner">
+      <span class="doc-tag">Lampiran Laporan Magang • Wireframe Mobile (Rasio 9:19.5)</span>
+      <h1>Wireframe Antarmuka Mobile — KendalaKu</h1>
+      <p class="subtitle">
+        Rancangan wireframe seluruh layar aplikasi mobile KendalaKu (Toko Pakan Ayam &amp; Bebek, resi Shopee/TikTok) pada rasio layar HP (360&times;780). Setiap gambar dapat diunduh sebagai PNG atau JPEG resolusi 3&times;.
+      </p>
+      <div class="nav-bar">
+        <div class="nav-links">
+          <a href="#wf-1">1. Login &amp; IP</a>
+          <a href="#wf-2">2. Beranda</a>
+          <a href="#wf-3">3. Daftar Kendala</a>
+          <a href="#wf-4">4. Detail Kendala</a>
+          <a href="#wf-5">5. Wizard Lapor</a>
+          <a href="#wf-6">6. Modal Aksi &amp; WA</a>
+          <a href="#wf-7">7. Laporan &amp; CSV</a>
+          <a href="#wf-8">8. Pengaturan</a>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-outline" onclick="window.print()">Cetak / PDF</button>
+          <button class="btn" onclick="downloadAll('png')">Unduh Semua PNG</button>
+          <button class="btn btn-outline" onclick="downloadAll('jpeg')">Unduh Semua JPEG</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. LOGIN & PENGATURAN IP SERVER -->
+    <section class="wf-card" id="wf-1">
+      <div class="wf-head">
+        <div>
+          <div class="wf-num">Layar 01</div>
+          <h2 class="wf-title">Login &amp; Pengaturan IP Server</h2>
+        </div>
+      </div>
+      <p class="wf-desc">Halaman masuk dengan form email/kata sandi, tombol cepat akun demo, serta akses pengaturan IP server.</p>
+      <div class="phone-frame">
+        <svg id="svg-wf-1" viewBox="0 0 360 780" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="360" height="780" rx="28" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+          <!-- Status bar -->
+          <rect x="130" y="10" width="100" height="14" rx="7" fill="#e5e7eb"/>
+          <text x="24" y="22" font-size="10" font-weight="700" fill="#374151">09:41</text>
+          <text x="305" y="22" font-size="10" font-weight="600" fill="#374151">100%</text>
+
+          <!-- Gear icon top right -->
+          <circle cx="322" cy="56" r="16" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="322" y="60" font-size="12" text-anchor="middle" fill="#111827">&#9881;</text>
+
+          <!-- Logo -->
+          <rect x="148" y="88" width="64" height="64" rx="18" fill="#e5e7eb" stroke="#111827" stroke-width="1.5"/>
+          <text x="180" y="128" font-size="24" font-weight="800" text-anchor="middle" fill="#111827">!</text>
+          <text x="180" y="176" font-size="20" font-weight="800" text-anchor="middle" fill="#111827">KendalaKu</text>
+          <text x="180" y="196" font-size="11.5" text-anchor="middle" fill="#6b7280">Manajemen Kendala Toko Pakan</text>
+
+          <!-- Form Card -->
+          <rect x="24" y="220" width="312" height="214" rx="18" fill="#fafafa" stroke="#9ca3af" stroke-width="1.3"/>
+          <text x="42" y="248" font-size="11" font-weight="700" fill="#374151">Email Kerja</text>
+          <rect x="42" y="256" width="276" height="42" rx="10" fill="#ffffff" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="54" y="281" font-size="11.5" fill="#6b7280">admin@kendalaku.com</text>
+
+          <text x="42" y="320" font-size="11" font-weight="700" fill="#374151">Kata Sandi</text>
+          <rect x="42" y="328" width="276" height="42" rx="10" fill="#ffffff" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="54" y="353" font-size="11.5" fill="#6b7280">&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;</text>
+          <text x="302" y="353" font-size="11" text-anchor="end" fill="#6b7280">[lihat]</text>
+
+          <text x="42" y="402" font-size="10.5" fill="#6b7280">Validasi: Email &amp; sandi wajib diisi</text>
+
+          <!-- Submit Button -->
+          <rect x="24" y="454" width="312" height="46" rx="14" fill="#1f2937"/>
+          <text x="180" y="482" font-size="13.5" font-weight="700" text-anchor="middle" fill="#ffffff">Masuk ke Dashboard</text>
+
+          <!-- Home indicator -->
+          <rect x="125" y="762" width="110" height="4" rx="2" fill="#9ca3af"/>
+        </svg>
+      </div>
+      <div class="wf-caption">Gambar 1. Wireframe Halaman Login &amp; Pengaturan IP</div>
+      <div class="wf-actions">
+        <button class="btn" onclick="downloadWireframe('svg-wf-1', '01-wireframe-login.png', 'png')">Unduh PNG</button>
+        <button class="btn btn-outline" onclick="downloadWireframe('svg-wf-1', '01-wireframe-login.jpg', 'jpeg')">Unduh JPEG</button>
+      </div>
+    </section>
+
+    <!-- 2. BERANDA (DASHBOARD MOBILE) -->
+    <section class="wf-card" id="wf-2">
+      <div class="wf-head">
+        <div>
+          <div class="wf-num">Layar 02</div>
+          <h2 class="wf-title">Beranda (Dashboard)</h2>
+        </div>
+      </div>
+      <p class="wf-desc">Ringkasan operasional: sapaan, lonceng jatuh tempo, banner perhatian, grid 2&times;2 metrik, jadwal tenggat, dan grafik.</p>
+      <div class="phone-frame">
+        <svg id="svg-wf-2" viewBox="0 0 360 780" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="360" height="780" rx="28" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+          <rect x="130" y="10" width="100" height="14" rx="7" fill="#e5e7eb"/>
+          <text x="24" y="22" font-size="10" font-weight="700" fill="#374151">09:41</text>
+
+          <!-- Greeting + Bell -->
+          <circle cx="38" cy="58" r="18" fill="#e5e7eb" stroke="#111827" stroke-width="1.2"/>
+          <text x="38" y="63" font-size="13" font-weight="800" text-anchor="middle" fill="#111827">S</text>
+          <text x="64" y="54" font-size="14" font-weight="800" fill="#111827">Selamat siang, Sonny</text>
+          <text x="64" y="70" font-size="10.5" fill="#6b7280">Admin Operasional</text>
+          <rect x="304" y="42" width="34" height="34" rx="10" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="321" y="63" font-size="13" text-anchor="middle" fill="#111827">&#128276;</text>
+          <circle cx="334" cy="44" r="8" fill="#111827"/>
+          <text x="334" y="47" font-size="9" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+
+          <!-- Hero Banner -->
+          <rect x="20" y="90" width="320" height="106" rx="18" fill="#1f2937"/>
+          <rect x="34" y="104" width="84" height="18" rx="9" fill="#374151"/>
+          <text x="76" y="117" font-size="9.5" font-weight="700" text-anchor="middle" fill="#ffffff">Halo, Sonny</text>
+          <text x="34" y="140" font-size="15" font-weight="800" fill="#ffffff">Beranda KendalaKu</text>
+          <text x="34" y="158" font-size="11" fill="#d1d5db">7 kendala butuh perhatian</text>
+          <rect x="34" y="168" width="96" height="20" rx="10" fill="#ffffff"/>
+          <text x="82" y="182" font-size="10" font-weight="700" text-anchor="middle" fill="#111827">Lihat sekarang</text>
+
+          <!-- 2x2 KPI Grid -->
+          <rect x="20" y="210" width="154" height="76" rx="14" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="32" y="232" font-size="10.5" font-weight="600" fill="#6b7280">Total Kendala</text>
+          <text x="32" y="268" font-size="22" font-weight="800" fill="#111827">40</text>
+          <rect x="134" y="222" width="28" height="28" rx="8" fill="#e5e7eb"/>
+
+          <rect x="186" y="210" width="154" height="76" rx="14" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="198" y="232" font-size="10.5" font-weight="600" fill="#6b7280">Terlambat SLA</text>
+          <text x="198" y="268" font-size="22" font-weight="800" fill="#111827">5</text>
+          <rect x="300" y="222" width="28" height="28" rx="8" fill="#e5e7eb"/>
+
+          <rect x="20" y="296" width="154" height="76" rx="14" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="32" y="318" font-size="10.5" font-weight="600" fill="#6b7280">Baru</text>
+          <text x="32" y="354" font-size="22" font-weight="800" fill="#111827">9</text>
+          <rect x="134" y="308" width="28" height="28" rx="8" fill="#e5e7eb"/>
+
+          <rect x="186" y="296" width="154" height="76" rx="14" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="198" y="318" font-size="10.5" font-weight="600" fill="#6b7280">Selesai</text>
+          <text x="198" y="354" font-size="22" font-weight="800" fill="#111827">18</text>
+          <rect x="300" y="308" width="28" height="28" rx="8" fill="#e5e7eb"/>
+
+          <!-- Segera Jatuh Tempo -->
+          <rect x="20" y="386" width="320" height="142" rx="16" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="34" y="408" font-size="12.5" font-weight="700" fill="#111827">Segera Jatuh Tempo</text>
+          <text x="326" y="408" font-size="10.5" font-weight="600" text-anchor="end" fill="#4b5563">Lihat semua</text>
+          <circle cx="42" cy="436" r="5" fill="#111827"/>
+          <text x="56" y="436" font-size="11" font-weight="700" fill="#111827">Karung pakan BR-1 bocor</text>
+          <text x="56" y="451" font-size="10" fill="#6b7280">SPXID04829174621 • 6 jam lagi</text>
+          <line x1="34" y1="464" x2="326" y2="464" stroke="#e5e7eb"/>
+          <circle cx="42" cy="486" r="5" fill="#6b7280"/>
+          <text x="56" y="486" font-size="11" font-weight="700" fill="#111827">Salah tempel resi Shopee/TikTok</text>
+          <text x="56" y="501" font-size="10" fill="#6b7280">TT579204819204 • 18 jam lagi</text>
+
+          <!-- Progres Donut & Tren -->
+          <rect x="20" y="542" width="320" height="144" rx="16" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="34" y="564" font-size="12.5" font-weight="700" fill="#111827">Progres &amp; Kategori Pakan</text>
+          <circle cx="84" cy="624" r="36" fill="none" stroke="#d1d5db" stroke-width="12"/>
+          <circle cx="84" cy="624" r="36" fill="none" stroke="#1f2937" stroke-width="12" stroke-dasharray="145 226"/>
+          <text x="84" y="628" font-size="13" font-weight="800" text-anchor="middle" fill="#111827">45%</text>
+          <text x="142" y="604" font-size="10.5" fill="#374151">&#9632; Selesai (18)</text>
+          <text x="142" y="624" font-size="10.5" fill="#374151">&#9632; Diproses (13)</text>
+          <text x="142" y="644" font-size="10.5" fill="#374151">&#9632; Baru / Tunggu (9)</text>
+
+          <!-- FAB + Bottom Nav -->
+          <circle cx="316" cy="680" r="22" fill="#1f2937"/>
+          <text x="316" y="687" font-size="22" font-weight="700" text-anchor="middle" fill="#ffffff">+</text>
+
+          <rect x="1" y="712" width="358" height="67" fill="#ffffff" stroke="#d1d5db"/>
+          <text x="45" y="744" font-size="10" font-weight="800" text-anchor="middle" fill="#111827">[Beranda]</text>
+          <text x="135" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Kendala</text>
+          <text x="225" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Laporan</text>
+          <text x="315" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Pengaturan</text>
+          <rect x="125" y="762" width="110" height="4" rx="2" fill="#9ca3af"/>
+        </svg>
+      </div>
+      <div class="wf-caption">Gambar 2. Wireframe Halaman Beranda Mobile</div>
+      <div class="wf-actions">
+        <button class="btn" onclick="downloadWireframe('svg-wf-2', '02-wireframe-beranda.png', 'png')">Unduh PNG</button>
+        <button class="btn btn-outline" onclick="downloadWireframe('svg-wf-2', '02-wireframe-beranda.jpg', 'jpeg')">Unduh JPEG</button>
+      </div>
+    </section>
+
+    <!-- 3. DAFTAR KENDALA -->
+    <section class="wf-card" id="wf-3">
+      <div class="wf-head">
+        <div>
+          <div class="wf-num">Layar 03</div>
+          <h2 class="wf-title">Daftar Kendala</h2>
+        </div>
+      </div>
+      <p class="wf-desc">Daftar kendala dengan kolom cari resi Shopee/TikTok, chip filter cepat, mode pilih WhatsApp, dan kartu 3-bagian.</p>
+      <div class="phone-frame">
+        <svg id="svg-wf-3" viewBox="0 0 360 780" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="360" height="780" rx="28" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+          <rect x="130" y="10" width="100" height="14" rx="7" fill="#e5e7eb"/>
+          <text x="24" y="22" font-size="10" font-weight="700" fill="#374151">09:41</text>
+
+          <!-- Compact Header -->
+          <text x="20" y="58" font-size="18" font-weight="800" fill="#111827">Daftar Kendala</text>
+          <text x="20" y="74" font-size="10.5" fill="#6b7280">Halo, Sonny</text>
+          <rect x="266" y="42" width="34" height="34" rx="10" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="283" y="63" font-size="11" font-weight="700" text-anchor="middle" fill="#111827">WA</text>
+          <rect x="306" y="42" width="34" height="34" rx="10" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="323" y="63" font-size="11" font-weight="700" text-anchor="middle" fill="#111827">&#9776;</text>
+
+          <!-- Search Bar -->
+          <rect x="20" y="88" width="320" height="40" rx="12" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="36" y="112" font-size="11.5" fill="#6b7280">&#128269; Cari kode, judul, atau resi...</text>
+
+          <!-- Quick Filter Chips -->
+          <rect x="20" y="140" width="66" height="28" rx="14" fill="#1f2937"/>
+          <text x="53" y="158" font-size="10.5" font-weight="700" text-anchor="middle" fill="#ffffff">Semua</text>
+          <rect x="92" y="140" width="80" height="28" rx="14" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="132" y="158" font-size="10.5" text-anchor="middle" fill="#374151">Terlambat</text>
+          <rect x="178" y="140" width="94" height="28" rx="14" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="225" y="158" font-size="10.5" text-anchor="middle" fill="#374151">Prioritas Tinggi</text>
+          <rect x="278" y="140" width="62" height="28" rx="14" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="309" y="158" font-size="10.5" text-anchor="middle" fill="#374151">Saya</text>
+
+          <!-- Control Bar -->
+          <text x="20" y="192" font-size="11" font-weight="600" fill="#4b5563">Menampilkan 40 Kendala</text>
+          <text x="340" y="192" font-size="11" font-weight="700" text-anchor="end" fill="#111827">[&#10003; Pilih]</text>
+
+          <!-- Card 1 -->
+          <rect x="20" y="206" width="320" height="146" rx="16" fill="#ffffff" stroke="#9ca3af" stroke-width="1.3"/>
+          <text x="34" y="228" font-size="11" font-weight="700" fill="#111827">KDL-202610-0001</text>
+          <rect x="234" y="214" width="76" height="20" rx="10" fill="#e5e7eb"/>
+          <text x="272" y="228" font-size="9.5" font-weight="700" text-anchor="middle" fill="#111827">Diproses</text>
+          <text x="326" y="228" font-size="14" text-anchor="middle" fill="#6b7280">&#8942;</text>
+
+          <text x="34" y="254" font-size="13" font-weight="700" fill="#111827">Karung pakan BR-1 bocor saat packing</text>
+          <rect x="34" y="266" width="52" height="20" rx="6" fill="#f3f4f6" stroke="#d1d5db"/>
+          <text x="60" y="280" font-size="9.5" font-weight="700" text-anchor="middle" fill="#111827">Tinggi</text>
+          <rect x="92" y="266" width="122" height="20" rx="6" fill="#f3f4f6" stroke="#d1d5db"/>
+          <text x="153" y="280" font-size="9.5" font-weight="600" text-anchor="middle" fill="#374151">SPXID04829174621</text>
+
+          <rect x="32" y="302" width="296" height="36" rx="10" fill="#f3f4f6"/>
+          <text x="44" y="324" font-size="10.5" font-weight="600" fill="#111827">Rina Petugas</text>
+          <rect x="232" y="309" width="86" height="22" rx="6" fill="#ffffff" stroke="#d1d5db"/>
+          <text x="275" y="324" font-size="9.5" font-weight="700" text-anchor="middle" fill="#111827">6 jam lagi</text>
+
+          <!-- Card 2 -->
+          <rect x="20" y="366" width="320" height="146" rx="16" fill="#ffffff" stroke="#9ca3af" stroke-width="1.3"/>
+          <text x="34" y="388" font-size="11" font-weight="700" fill="#111827">KDL-202610-0002</text>
+          <rect x="234" y="374" width="76" height="20" rx="10" fill="#e5e7eb"/>
+          <text x="272" y="388" font-size="9.5" font-weight="700" text-anchor="middle" fill="#111827">Baru</text>
+          <text x="326" y="388" font-size="14" text-anchor="middle" fill="#6b7280">&#8942;</text>
+
+          <text x="34" y="414" font-size="13" font-weight="700" fill="#111827">Salah tempel resi Shopee &amp; TikTok</text>
+          <rect x="34" y="426" width="52" height="20" rx="6" fill="#f3f4f6" stroke="#d1d5db"/>
+          <text x="60" y="440" font-size="9.5" font-weight="700" text-anchor="middle" fill="#111827">Kritis</text>
+          <rect x="92" y="426" width="112" height="20" rx="6" fill="#f3f4f6" stroke="#d1d5db"/>
+          <text x="148" y="440" font-size="9.5" font-weight="600" text-anchor="middle" fill="#374151">TT579204819204</text>
+
+          <rect x="32" y="462" width="296" height="36" rx="10" fill="#f3f4f6"/>
+          <text x="44" y="484" font-size="10.5" font-weight="600" fill="#111827">Budi Penanganan</text>
+          <rect x="224" y="469" width="94" height="22" rx="6" fill="#1f2937"/>
+          <text x="271" y="484" font-size="9.5" font-weight="700" text-anchor="middle" fill="#ffffff">Terlambat 1h</text>
+
+          <!-- Card 3 partial -->
+          <rect x="20" y="526" width="320" height="120" rx="16" fill="#ffffff" stroke="#d1d5db" stroke-width="1.2"/>
+          <text x="34" y="550" font-size="11" font-weight="700" fill="#6b7280">KDL-202610-0003</text>
+          <text x="34" y="576" font-size="13" font-weight="700" fill="#374151">Pakan bebek repack kurang timbangan</text>
+          <rect x="34" y="592" width="130" height="20" rx="6" fill="#f3f4f6"/>
+          <text x="99" y="606" font-size="9.5" text-anchor="middle" fill="#6b7280">SPXID04829174688</text>
+
+          <!-- Load more -->
+          <rect x="90" y="660" width="180" height="34" rx="17" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="180" y="681" font-size="10.5" font-weight="600" text-anchor="middle" fill="#111827">Muat lebih banyak (20/40)</text>
+
+          <circle cx="316" cy="680" r="22" fill="#1f2937"/>
+          <text x="316" y="687" font-size="22" font-weight="700" text-anchor="middle" fill="#ffffff">+</text>
+
+          <rect x="1" y="712" width="358" height="67" fill="#ffffff" stroke="#d1d5db"/>
+          <text x="45" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Beranda</text>
+          <text x="135" y="744" font-size="10" font-weight="800" text-anchor="middle" fill="#111827">[Kendala]</text>
+          <text x="225" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Laporan</text>
+          <text x="315" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Pengaturan</text>
+          <rect x="125" y="762" width="110" height="4" rx="2" fill="#9ca3af"/>
+        </svg>
+      </div>
+      <div class="wf-caption">Gambar 3. Wireframe Halaman Daftar Kendala</div>
+      <div class="wf-actions">
+        <button class="btn" onclick="downloadWireframe('svg-wf-3', '03-wireframe-daftar-kendala.png', 'png')">Unduh PNG</button>
+        <button class="btn btn-outline" onclick="downloadWireframe('svg-wf-3', '03-wireframe-daftar-kendala.jpg', 'jpeg')">Unduh JPEG</button>
+      </div>
+    </section>
+
+    <!-- 4. DETAIL KENDALA -->
+    <section class="wf-card" id="wf-4">
+      <div class="wf-head">
+        <div>
+          <div class="wf-num">Layar 04</div>
+          <h2 class="wf-title">Detail Kendala &amp; Lampiran</h2>
+        </div>
+      </div>
+      <p class="wf-desc">Informasi lengkap kendala, kartu terpadu penugasan &amp; resi pakan, lampiran foto galeri, timeline riwayat, dan bar komentar.</p>
+      <div class="phone-frame">
+        <svg id="svg-wf-4" viewBox="0 0 360 780" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="360" height="780" rx="28" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+          <rect x="130" y="10" width="100" height="14" rx="7" fill="#e5e7eb"/>
+          <text x="24" y="22" font-size="10" font-weight="700" fill="#374151">09:41</text>
+
+          <!-- AppBar -->
+          <text x="24" y="58" font-size="16" font-weight="700" fill="#111827">&larr;</text>
+          <text x="48" y="58" font-size="15" font-weight="800" fill="#111827">Detail Kendala</text>
+          <rect x="210" y="40" width="96" height="28" rx="14" fill="#1f2937"/>
+          <text x="258" y="58" font-size="10.5" font-weight="700" text-anchor="middle" fill="#ffffff">Ubah Status</text>
+          <text x="326" y="58" font-size="16" text-anchor="middle" fill="#111827">&#8942;</text>
+
+          <!-- Summary Card -->
+          <rect x="20" y="80" width="320" height="122" rx="16" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="34" y="102" font-size="11.5" font-weight="700" fill="#111827">KDL-202610-0001</text>
+          <rect x="256" y="88" width="70" height="20" rx="10" fill="#e5e7eb"/>
+          <text x="291" y="102" font-size="9.5" font-weight="700" text-anchor="middle" fill="#111827">Diproses</text>
+          <text x="34" y="126" font-size="14" font-weight="800" fill="#111827">Karung pakan BR-1 bocor</text>
+          <text x="34" y="146" font-size="10.5" fill="#4b5563">Ditemukan karung sobek di area loading.</text>
+          <rect x="34" y="164" width="54" height="20" rx="6" fill="#e5e7eb"/>
+          <text x="61" y="178" font-size="9.5" font-weight="700" text-anchor="middle" fill="#111827">Tinggi</text>
+          <rect x="94" y="164" width="120" height="20" rx="6" fill="#e5e7eb"/>
+          <text x="154" y="178" font-size="9.5" font-weight="600" text-anchor="middle" fill="#374151">Kerusakan Barang</text>
+
+          <!-- Unified Info Card -->
+          <rect x="20" y="214" width="320" height="184" rx="16" fill="#ffffff" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="34" y="236" font-size="12" font-weight="700" fill="#111827">Pelaporan &amp; Penugasan</text>
+          <text x="326" y="236" font-size="10.5" font-weight="700" text-anchor="end" fill="#111827">Pindahkan</text>
+          <text x="34" y="256" font-size="10" fill="#6b7280">Petugas: Rina Petugas</text>
+          <text x="34" y="274" font-size="10" fill="#6b7280">Tenggat: 23 Des 2026 18:00 WIB</text>
+          <line x1="34" y1="288" x2="326" y2="288" stroke="#e5e7eb"/>
+          <text x="34" y="308" font-size="12" font-weight="700" fill="#111827">Informasi Pesanan Terkait</text>
+          <text x="34" y="328" font-size="10" fill="#374151">No. Resi: SPXID04829174621</text>
+          <text x="34" y="346" font-size="10" fill="#374151">Pelanggan: Andi Pratama</text>
+          <text x="34" y="364" font-size="10" fill="#374151">Produk: Pakan Ayam Broiler BR-1 5kg</text>
+
+          <!-- Lampiran Galeri Card -->
+          <rect x="20" y="410" width="320" height="96" rx="16" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2"/>
+          <text x="34" y="432" font-size="12" font-weight="700" fill="#111827">Lampiran</text>
+          <text x="326" y="432" font-size="11" font-weight="700" text-anchor="end" fill="#111827">[Galeri] Lampirkan</text>
+          <rect x="34" y="446" width="292" height="44" rx="10" fill="#ffffff" stroke="#d1d5db"/>
+          <text x="48" y="472" font-size="10.5" font-weight="600" fill="#374151">[IMG] foto_karung_br1.jpg</text>
+          <text x="312" y="472" font-size="10" text-anchor="end" fill="#6b7280">[Lihat] [Hapus]</text>
+
+          <!-- Timeline & Komentar -->
+          <text x="20" y="530" font-size="12.5" font-weight="700" fill="#111827">Riwayat &amp; Diskusi Tim</text>
+          <circle cx="32" cy="554" r="5" fill="#111827"/>
+          <line x1="32" y1="560" x2="32" y2="604" stroke="#d1d5db" stroke-width="1.5"/>
+          <rect x="48" y="542" width="292" height="48" rx="10" fill="#fafafa" stroke="#d1d5db"/>
+          <text x="58" y="560" font-size="10.5" font-weight="700" fill="#111827">Status &rarr; Diproses</text>
+          <text x="58" y="576" font-size="10" fill="#6b7280">Sedang disiapkan karung pengganti</text>
+
+          <circle cx="32" cy="614" r="5" fill="#6b7280"/>
+          <rect x="48" y="602" width="292" height="48" rx="10" fill="#ffffff" stroke="#d1d5db"/>
+          <text x="58" y="620" font-size="10.5" font-weight="700" fill="#111827">Sonny (Admin)</text>
+          <text x="58" y="636" font-size="10" fill="#6b7280">Mohon lampirkan foto resi Shopee.</text>
+
+          <!-- Sticky Bottom Comment Bar -->
+          <rect x="1" y="700" width="358" height="79" fill="#ffffff" stroke="#d1d5db"/>
+          <rect x="16" y="712" width="276" height="38" rx="19" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="32" y="735" font-size="11" fill="#6b7280">Tulis komentar untuk tim...</text>
+          <circle cx="322" cy="731" r="18" fill="#1f2937"/>
+          <text x="322" y="735" font-size="12" text-anchor="middle" fill="#ffffff">&rarr;</text>
+          <rect x="125" y="762" width="110" height="4" rx="2" fill="#9ca3af"/>
+        </svg>
+      </div>
+      <div class="wf-caption">Gambar 4. Wireframe Halaman Detail Kendala</div>
+      <div class="wf-actions">
+        <button class="btn" onclick="downloadWireframe('svg-wf-4', '04-wireframe-detail-kendala.png', 'png')">Unduh PNG</button>
+        <button class="btn btn-outline" onclick="downloadWireframe('svg-wf-4', '04-wireframe-detail-kendala.jpg', 'jpeg')">Unduh JPEG</button>
+      </div>
+    </section>
+
+    <!-- 5. WIZARD LAPOR KENDALA -->
+    <section class="wf-card" id="wf-5">
+      <div class="wf-head">
+        <div>
+          <div class="wf-num">Layar 05</div>
+          <h2 class="wf-title">Wizard Lapor Kendala (3 Langkah)</h2>
+        </div>
+      </div>
+      <p class="wf-desc">Form pelaporan bertahap dengan banner lanjutkan draft otomatis, pilih resi pesanan, kategori, prioritas, dan foto galeri.</p>
+      <div class="phone-frame">
+        <svg id="svg-wf-5" viewBox="0 0 360 780" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="360" height="780" rx="28" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+          <rect x="130" y="10" width="100" height="14" rx="7" fill="#e5e7eb"/>
+          <text x="24" y="22" font-size="10" font-weight="700" fill="#374151">09:41</text>
+
+          <!-- Header -->
+          <text x="24" y="58" font-size="16" font-weight="700" fill="#111827">&larr;</text>
+          <text x="48" y="58" font-size="15" font-weight="800" fill="#111827">Lapor Kendala Baru</text>
+
+          <!-- Stepper -->
+          <circle cx="58" cy="94" r="13" fill="#1f2937"/>
+          <text x="58" y="98" font-size="10" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+          <line x1="74" y1="94" x2="164" y2="94" stroke="#1f2937" stroke-width="2"/>
+          <circle cx="180" cy="94" r="13" fill="#1f2937"/>
+          <text x="180" y="98" font-size="10" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+          <line x1="196" y1="94" x2="286" y2="94" stroke="#d1d5db" stroke-width="2"/>
+          <circle cx="302" cy="94" r="13" fill="#e5e7eb"/>
+          <text x="302" y="98" font-size="10" font-weight="700" text-anchor="middle" fill="#374151">3</text>
+          <text x="58" y="120" font-size="9.5" text-anchor="middle" fill="#374151">Pesanan</text>
+          <text x="180" y="120" font-size="9.5" font-weight="700" text-anchor="middle" fill="#111827">Detail</text>
+          <text x="302" y="120" font-size="9.5" text-anchor="middle" fill="#6b7280">Prioritas</text>
+
+          <!-- Draft Banner -->
+          <rect x="20" y="138" width="320" height="54" rx="12" fill="#f3f4f6" stroke="#9ca3af"/>
+          <text x="32" y="160" font-size="11" font-weight="700" fill="#111827">Lanjutkan draft?</text>
+          <text x="32" y="176" font-size="9.5" fill="#6b7280">Draft tersimpan otomatis per akun</text>
+          <text x="236" y="168" font-size="10" font-weight="700" fill="#4b5563">Buang</text>
+          <rect x="274" y="152" width="56" height="24" rx="8" fill="#1f2937"/>
+          <text x="302" y="168" font-size="9.5" font-weight="700" text-anchor="middle" fill="#ffffff">Lanjut</text>
+
+          <!-- Step 1 preview -->
+          <rect x="20" y="206" width="320" height="104" rx="14" fill="#fafafa" stroke="#d1d5db"/>
+          <text x="34" y="228" font-size="11.5" font-weight="700" fill="#111827">Langkah 1: Pilih Resi / Pesanan</text>
+          <rect x="34" y="238" width="292" height="30" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="44" y="257" font-size="10" fill="#6b7280">&#128269; Cari SPXID / TT / Pelanggan</text>
+          <text x="34" y="290" font-size="10.5" font-weight="600" fill="#111827">&#10003; SPXID04829174621 — Pakan BR-1 5kg</text>
+
+          <!-- Step 2 preview -->
+          <rect x="20" y="322" width="320" height="162" rx="14" fill="#fafafa" stroke="#d1d5db"/>
+          <text x="34" y="344" font-size="11.5" font-weight="700" fill="#111827">Langkah 2: Kategori &amp; Deskripsi</text>
+          <rect x="34" y="354" width="292" height="32" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="44" y="374" font-size="10.5" fill="#374151">Kategori: Kerusakan Barang (SLA 48j) &#9662;</text>
+          <rect x="34" y="394" width="292" height="32" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="44" y="414" font-size="10.5" fill="#374151">Judul: Karung bocor di bagian jahitan</text>
+          <rect x="34" y="434" width="292" height="38" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="44" y="456" font-size="10" fill="#6b7280">Deskripsi lengkap kendala...</text>
+
+          <!-- Step 3 preview -->
+          <rect x="20" y="496" width="320" height="174" rx="14" fill="#fafafa" stroke="#d1d5db"/>
+          <text x="34" y="518" font-size="11.5" font-weight="700" fill="#111827">Langkah 3: Prioritas, Petugas &amp; Foto</text>
+          <rect x="34" y="530" width="66" height="24" rx="6" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="67" y="546" font-size="9.5" text-anchor="middle" fill="#374151">Rendah</text>
+          <rect x="106" y="530" width="66" height="24" rx="6" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="139" y="546" font-size="9.5" text-anchor="middle" fill="#374151">Sedang</text>
+          <rect x="178" y="530" width="66" height="24" rx="6" fill="#1f2937"/>
+          <text x="211" y="546" font-size="9.5" font-weight="700" text-anchor="middle" fill="#ffffff">Tinggi</text>
+          <rect x="250" y="530" width="66" height="24" rx="6" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="283" y="546" font-size="9.5" text-anchor="middle" fill="#374151">Kritis</text>
+
+          <rect x="34" y="566" width="292" height="32" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="44" y="586" font-size="10.5" fill="#374151">Petugas Aktif: Rina Petugas &#9662;</text>
+
+          <text x="34" y="622" font-size="10.5" font-weight="600" fill="#374151">Lampiran Foto (Opsional, maks 5 MB)</text>
+          <text x="326" y="622" font-size="10.5" font-weight="700" text-anchor="end" fill="#111827">[Galeri] Pilih Foto</text>
+          <rect x="34" y="634" width="140" height="24" rx="12" fill="#e5e7eb"/>
+          <text x="104" y="650" font-size="9.5" text-anchor="middle" fill="#111827">foto_pakan.jpg &#10005;</text>
+
+          <!-- Bottom Navigation Buttons -->
+          <rect x="20" y="692" width="120" height="44" rx="12" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="80" y="718" font-size="12" font-weight="600" text-anchor="middle" fill="#111827">Kembali</text>
+          <rect x="152" y="692" width="188" height="44" rx="12" fill="#1f2937"/>
+          <text x="246" y="718" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">Lanjut / Kirim</text>
+
+          <rect x="125" y="762" width="110" height="4" rx="2" fill="#9ca3af"/>
+        </svg>
+      </div>
+      <div class="wf-caption">Gambar 5. Wireframe Wizard Lapor Kendala</div>
+      <div class="wf-actions">
+        <button class="btn" onclick="downloadWireframe('svg-wf-5', '05-wireframe-wizard-lapor.png', 'png')">Unduh PNG</button>
+        <button class="btn btn-outline" onclick="downloadWireframe('svg-wf-5', '05-wireframe-wizard-lapor.jpg', 'jpeg')">Unduh JPEG</button>
+      </div>
+    </section>
+
+    <!-- 6. MODAL AKSI (UBAH STATUS, FILTER, WHATSAPP) -->
+    <section class="wf-card" id="wf-6">
+      <div class="wf-head">
+        <div>
+          <div class="wf-num">Layar 06</div>
+          <h2 class="wf-title">Bottom Sheet Aksi &amp; WhatsApp</h2>
+        </div>
+      </div>
+      <p class="wf-desc">Tiga bottom sheet utama: Transisi Status (template catatan selesai), Filter &amp; Urutkan (+arsip), dan Pratinjau WhatsApp.</p>
+      <div class="phone-frame">
+        <svg id="svg-wf-6" viewBox="0 0 360 780" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="360" height="780" rx="28" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+          <rect x="130" y="10" width="100" height="14" rx="7" fill="#e5e7eb"/>
+          <text x="24" y="22" font-size="10" font-weight="700" fill="#374151">09:41</text>
+
+          <!-- Sheet 1: Ubah Status -->
+          <rect x="18" y="42" width="324" height="236" rx="18" fill="#fafafa" stroke="#111827" stroke-width="1.3"/>
+          <rect x="160" y="50" width="40" height="4" rx="2" fill="#9ca3af"/>
+          <text x="32" y="74" font-size="13" font-weight="800" fill="#111827">1. Modal Transisi Status</text>
+          <rect x="32" y="86" width="90" height="24" rx="8" fill="#1f2937"/>
+          <text x="77" y="102" font-size="10" font-weight="700" text-anchor="middle" fill="#ffffff">Selesai</text>
+          <rect x="130" y="86" width="120" height="24" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="190" y="102" font-size="10" text-anchor="middle" fill="#374151">Menunggu Info</text>
+          <text x="32" y="132" font-size="10" font-weight="700" fill="#374151">Catatan Penyelesaian (Wajib saat Selesai):</text>
+          <rect x="32" y="140" width="134" height="22" rx="11" fill="#e5e7eb"/>
+          <text x="99" y="155" font-size="9" text-anchor="middle" fill="#111827">Paket dikirim ulang</text>
+          <rect x="172" y="140" width="154" height="22" rx="11" fill="#e5e7eb"/>
+          <text x="249" y="155" font-size="9" text-anchor="middle" fill="#111827">Stok diganti gudang</text>
+          <rect x="32" y="170" width="296" height="48" rx="10" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="44" y="192" font-size="10" fill="#6b7280">Karung pengganti sudah dikirim...</text>
+          <rect x="32" y="228" width="296" height="36" rx="10" fill="#1f2937"/>
+          <text x="180" y="250" font-size="11.5" font-weight="700" text-anchor="middle" fill="#ffffff">Simpan Perubahan Status</text>
+
+          <!-- Sheet 2: Filter & Urutkan -->
+          <rect x="18" y="294" width="324" height="226" rx="18" fill="#fafafa" stroke="#111827" stroke-width="1.3"/>
+          <text x="32" y="320" font-size="13" font-weight="800" fill="#111827">2. Sheet Filter &amp; Urutkan</text>
+          <text x="32" y="342" font-size="10" font-weight="600" fill="#374151">Petugas: Semua / Belum Ditugaskan / Rina &#9662;</text>
+          <text x="32" y="362" font-size="10" font-weight="600" fill="#374151">Urutkan: Terbaru / Tenggat / Prioritas &#9662;</text>
+          <text x="32" y="382" font-size="10" font-weight="600" fill="#374151">Rentang Tanggal: 01 Des — 28 Des</text>
+          <rect x="32" y="396" width="296" height="34" rx="10" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="44" y="417" font-size="10.5" font-weight="600" fill="#111827">Tampilkan Arsip</text>
+          <rect x="282" y="404" width="34" height="18" rx="9" fill="#d1d5db"/>
+          <circle cx="291" cy="413" r="7" fill="#ffffff"/>
+          <rect x="32" y="446" width="140" height="34" rx="10" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="102" y="467" font-size="11" font-weight="600" text-anchor="middle" fill="#111827">Reset</text>
+          <rect x="184" y="446" width="144" height="34" rx="10" fill="#1f2937"/>
+          <text x="256" y="467" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">Terapkan Filter</text>
+
+          <!-- Sheet 3: Pratinjau WhatsApp -->
+          <rect x="18" y="536" width="324" height="210" rx="18" fill="#fafafa" stroke="#111827" stroke-width="1.3"/>
+          <text x="32" y="562" font-size="13" font-weight="800" fill="#111827">3. Pratinjau Kirim WhatsApp</text>
+          <text x="32" y="582" font-size="10" fill="#4b5563">Sertakan Nama Pelanggan [Switch] (Maks 20 item)</text>
+          <rect x="32" y="594" width="296" height="90" rx="10" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="42" y="614" font-size="9.5" fill="#111827">[KDL-202610-0001] SPXID04829174621</text>
+          <text x="42" y="630" font-size="9.5" fill="#374151">Pakan Ayam BR-1 Comfeed 5kg — Tinggi</text>
+          <text x="42" y="646" font-size="9.5" fill="#6b7280">Petugas: Rina • Tenggat: 18:00 WIB</text>
+          <rect x="32" y="696" width="140" height="34" rx="10" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="102" y="717" font-size="11" font-weight="600" text-anchor="middle" fill="#111827">Salin Teks</text>
+          <rect x="184" y="696" width="144" height="34" rx="10" fill="#1f2937"/>
+          <text x="256" y="717" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">Buka WhatsApp</text>
+
+          <rect x="125" y="762" width="110" height="4" rx="2" fill="#9ca3af"/>
+        </svg>
+      </div>
+      <div class="wf-caption">Gambar 6. Wireframe Modal Transisi, Filter Arsip, &amp; WhatsApp</div>
+      <div class="wf-actions">
+        <button class="btn" onclick="downloadWireframe('svg-wf-6', '06-wireframe-modal-aksi.png', 'png')">Unduh PNG</button>
+        <button class="btn btn-outline" onclick="downloadWireframe('svg-wf-6', '06-wireframe-modal-aksi.jpg', 'jpeg')">Unduh JPEG</button>
+      </div>
+    </section>
+
+    <!-- 7. LAPORAN & EKSPOR CSV -->
+    <section class="wf-card" id="wf-7">
+      <div class="wf-head">
+        <div>
+          <div class="wf-num">Layar 07</div>
+          <h2 class="wf-title">Laporan &amp; Ekspor CSV</h2>
+        </div>
+      </div>
+      <p class="wf-desc">Rekapitulasi kinerja penanganan kendala berdasarkan rentang tanggal, statistik kategori, petugas, dan ekspor file CSV.</p>
+      <div class="phone-frame">
+        <svg id="svg-wf-7" viewBox="0 0 360 780" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="360" height="780" rx="28" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+          <rect x="130" y="10" width="100" height="14" rx="7" fill="#e5e7eb"/>
+          <text x="24" y="22" font-size="10" font-weight="700" fill="#374151">09:41</text>
+
+          <!-- Header -->
+          <text x="20" y="58" font-size="18" font-weight="800" fill="#111827">Laporan Rekap</text>
+          <rect x="234" y="40" width="106" height="32" rx="10" fill="#1f2937"/>
+          <text x="287" y="60" font-size="10.5" font-weight="700" text-anchor="middle" fill="#ffffff">Ekspor CSV</text>
+
+          <!-- Date Range Bar -->
+          <rect x="20" y="88" width="320" height="44" rx="12" fill="#fafafa" stroke="#9ca3af"/>
+          <text x="34" y="114" font-size="11" font-weight="600" fill="#111827">&#128197; 01 Des 2026 — 28 Des 2026</text>
+          <text x="326" y="114" font-size="10.5" font-weight="700" text-anchor="end" fill="#4b5563">Ubah</text>
+
+          <!-- 2x2 Summary -->
+          <rect x="20" y="146" width="154" height="70" rx="14" fill="#fafafa" stroke="#9ca3af"/>
+          <text x="32" y="168" font-size="10.5" fill="#6b7280">Total Periode</text>
+          <text x="32" y="200" font-size="20" font-weight="800" fill="#111827">40</text>
+
+          <rect x="186" y="146" width="154" height="70" rx="14" fill="#fafafa" stroke="#9ca3af"/>
+          <text x="198" y="168" font-size="10.5" fill="#6b7280">Selesai</text>
+          <text x="198" y="200" font-size="20" font-weight="800" fill="#111827">18 (45%)</text>
+
+          <rect x="20" y="226" width="154" height="70" rx="14" fill="#fafafa" stroke="#9ca3af"/>
+          <text x="32" y="248" font-size="10.5" fill="#6b7280">Rata-rata SLA</text>
+          <text x="32" y="280" font-size="20" font-weight="800" fill="#111827">14.2 jam</text>
+
+          <rect x="186" y="226" width="154" height="70" rx="14" fill="#fafafa" stroke="#9ca3af"/>
+          <text x="198" y="248" font-size="10.5" fill="#6b7280">Terlambat</text>
+          <text x="198" y="280" font-size="20" font-weight="800" fill="#111827">5</text>
+
+          <!-- Rekap Per Kategori -->
+          <rect x="20" y="312" width="320" height="192" rx="16" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="34" y="336" font-size="12.5" font-weight="700" fill="#111827">Rekapitulasi Per Kategori</text>
+          <text x="34" y="362" font-size="10.5" font-weight="600" fill="#374151">Kerusakan Barang di Gudang</text>
+          <text x="326" y="362" font-size="10.5" font-weight="700" text-anchor="end" fill="#111827">12</text>
+          <rect x="34" y="370" width="292" height="8" rx="4" fill="#e5e7eb"/>
+          <rect x="34" y="370" width="190" height="8" rx="4" fill="#1f2937"/>
+
+          <text x="34" y="404" font-size="10.5" font-weight="600" fill="#374151">Pesanan Terlambat Diproses</text>
+          <text x="326" y="404" font-size="10.5" font-weight="700" text-anchor="end" fill="#111827">9</text>
+          <rect x="34" y="412" width="292" height="8" rx="4" fill="#e5e7eb"/>
+          <rect x="34" y="412" width="145" height="8" rx="4" fill="#4b5563"/>
+
+          <text x="34" y="446" font-size="10.5" font-weight="600" fill="#374151">Data Pesanan Tidak Sesuai</text>
+          <text x="326" y="446" font-size="10.5" font-weight="700" text-anchor="end" fill="#111827">7</text>
+          <rect x="34" y="454" width="292" height="8" rx="4" fill="#e5e7eb"/>
+          <rect x="34" y="454" width="110" height="8" rx="4" fill="#6b7280"/>
+
+          <!-- Rekap Per Petugas -->
+          <rect x="20" y="518" width="320" height="162" rx="16" fill="#fafafa" stroke="#9ca3af"/>
+          <text x="34" y="542" font-size="12.5" font-weight="700" fill="#111827">Beban Kerja Petugas</text>
+          <rect x="34" y="558" width="292" height="46" rx="10" fill="#ffffff" stroke="#d1d5db"/>
+          <text x="46" y="586" font-size="11" font-weight="700" fill="#111827">Rina Petugas</text>
+          <text x="314" y="586" font-size="10.5" text-anchor="end" fill="#4b5563">21 kendala (10 selesai)</text>
+
+          <rect x="34" y="614" width="292" height="46" rx="10" fill="#ffffff" stroke="#d1d5db"/>
+          <text x="46" y="642" font-size="11" font-weight="700" fill="#111827">Budi Penanganan</text>
+          <text x="314" y="642" font-size="10.5" text-anchor="end" fill="#4b5563">19 kendala (8 selesai)</text>
+
+          <!-- Bottom Nav -->
+          <rect x="1" y="712" width="358" height="67" fill="#ffffff" stroke="#d1d5db"/>
+          <text x="45" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Beranda</text>
+          <text x="135" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Kendala</text>
+          <text x="225" y="744" font-size="10" font-weight="800" text-anchor="middle" fill="#111827">[Laporan]</text>
+          <text x="315" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Pengaturan</text>
+          <rect x="125" y="762" width="110" height="4" rx="2" fill="#9ca3af"/>
+        </svg>
+      </div>
+      <div class="wf-caption">Gambar 7. Wireframe Halaman Laporan &amp; Ekspor CSV</div>
+      <div class="wf-actions">
+        <button class="btn" onclick="downloadWireframe('svg-wf-7', '07-wireframe-laporan.png', 'png')">Unduh PNG</button>
+        <button class="btn btn-outline" onclick="downloadWireframe('svg-wf-7', '07-wireframe-laporan.jpg', 'jpeg')">Unduh JPEG</button>
+      </div>
+    </section>
+
+    <!-- 8. PENGATURAN & KELOLA ADMIN -->
+    <section class="wf-card" id="wf-8">
+      <div class="wf-head">
+        <div>
+          <div class="wf-num">Layar 08</div>
+          <h2 class="wf-title">Pengaturan &amp; Kelola Admin</h2>
+        </div>
+      </div>
+      <p class="wf-desc">Profil pengguna, pilihan gaya warna (Indigo/Courtside/Neuro), mode gelap, alamat server API, serta menu khusus Admin.</p>
+      <div class="phone-frame">
+        <svg id="svg-wf-8" viewBox="0 0 360 780" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="360" height="780" rx="28" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+          <rect x="130" y="10" width="100" height="14" rx="7" fill="#e5e7eb"/>
+          <text x="24" y="22" font-size="10" font-weight="700" fill="#374151">09:41</text>
+
+          <!-- Profile Header -->
+          <circle cx="180" cy="76" r="30" fill="#e5e7eb" stroke="#111827" stroke-width="1.5"/>
+          <text x="180" y="84" font-size="22" font-weight="800" text-anchor="middle" fill="#111827">S</text>
+          <text x="180" y="126" font-size="16" font-weight="800" text-anchor="middle" fill="#111827">Sonny (Admin Operasional)</text>
+          <text x="180" y="144" font-size="11" text-anchor="middle" fill="#6b7280">admin@kendalaku.com • ADMIN</text>
+
+          <!-- Gaya Warna -->
+          <rect x="20" y="164" width="320" height="94" rx="16" fill="#fafafa" stroke="#9ca3af"/>
+          <text x="34" y="186" font-size="12" font-weight="700" fill="#111827">Gaya Warna</text>
+          <text x="34" y="202" font-size="10" fill="#6b7280">Pilih palet Indigo, Courtside, atau Neuro</text>
+          <rect x="34" y="214" width="94" height="30" rx="15" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="81" y="233" font-size="10.5" text-anchor="middle" fill="#374151">Indigo</text>
+          <rect x="133" y="214" width="94" height="30" rx="15" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="180" y="233" font-size="10.5" text-anchor="middle" fill="#374151">Courtside</text>
+          <rect x="232" y="214" width="94" height="30" rx="15" fill="#1f2937"/>
+          <text x="279" y="233" font-size="10.5" font-weight="700" text-anchor="middle" fill="#ffffff">Neuro</text>
+
+          <!-- Mode Tampilan -->
+          <rect x="20" y="270" width="320" height="72" rx="16" fill="#fafafa" stroke="#9ca3af"/>
+          <text x="34" y="292" font-size="12" font-weight="700" fill="#111827">Mode Tampilan</text>
+          <rect x="34" y="302" width="94" height="26" rx="13" fill="#1f2937"/>
+          <text x="81" y="319" font-size="10" font-weight="700" text-anchor="middle" fill="#ffffff">Terang</text>
+          <rect x="133" y="302" width="94" height="26" rx="13" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="180" y="319" font-size="10" text-anchor="middle" fill="#374151">Gelap</text>
+          <rect x="232" y="302" width="94" height="26" rx="13" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="279" y="319" font-size="10" text-anchor="middle" fill="#374151">Sistem</text>
+
+          <!-- Menu Items -->
+          <rect x="20" y="356" width="320" height="54" rx="14" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="36" y="381" font-size="12" font-weight="700" fill="#111827">Alamat Server API</text>
+          <text x="36" y="398" font-size="10" fill="#6b7280">http://192.168.2.31:8080</text>
+          <text x="324" y="388" font-size="14" text-anchor="end" fill="#6b7280">&rsaquo;</text>
+
+          <rect x="20" y="420" width="320" height="48" rx="14" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="36" y="449" font-size="12" font-weight="700" fill="#111827">Kelola Kategori Kendala (Admin)</text>
+          <text x="324" y="449" font-size="14" text-anchor="end" fill="#6b7280">&rsaquo;</text>
+
+          <rect x="20" y="478" width="320" height="48" rx="14" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="36" y="507" font-size="12" font-weight="700" fill="#111827">Kelola Petugas (Admin)</text>
+          <text x="324" y="507" font-size="14" text-anchor="end" fill="#6b7280">&rsaquo;</text>
+
+          <rect x="20" y="536" width="320" height="48" rx="14" fill="#ffffff" stroke="#9ca3af"/>
+          <text x="36" y="565" font-size="12" font-weight="700" fill="#111827">Ganti Kata Sandi</text>
+          <text x="324" y="565" font-size="14" text-anchor="end" fill="#6b7280">&rsaquo;</text>
+
+          <!-- Logout Button -->
+          <rect x="20" y="608" width="320" height="44" rx="14" fill="#ffffff" stroke="#111827" stroke-width="1.3"/>
+          <text x="180" y="635" font-size="12.5" font-weight="700" text-anchor="middle" fill="#111827">Keluar dari Akun</text>
+
+          <!-- Bottom Nav -->
+          <rect x="1" y="712" width="358" height="67" fill="#ffffff" stroke="#d1d5db"/>
+          <text x="45" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Beranda</text>
+          <text x="135" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Kendala</text>
+          <text x="225" y="744" font-size="10" text-anchor="middle" fill="#6b7280">Laporan</text>
+          <text x="315" y="744" font-size="10" font-weight="800" text-anchor="middle" fill="#111827">[Pengaturan]</text>
+          <rect x="125" y="762" width="110" height="4" rx="2" fill="#9ca3af"/>
+        </svg>
+      </div>
+      <div class="wf-caption">Gambar 8. Wireframe Halaman Pengaturan &amp; Admin</div>
+      <div class="wf-actions">
+        <button class="btn" onclick="downloadWireframe('svg-wf-8', '08-wireframe-pengaturan.png', 'png')">Unduh PNG</button>
+        <button class="btn btn-outline" onclick="downloadWireframe('svg-wf-8', '08-wireframe-pengaturan.jpg', 'jpeg')">Unduh JPEG</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    function downloadWireframe(svgId, filename, format) {
+      const svg = document.getElementById(svgId);
+      if (!svg) return;
+
+      const scale = 3; // 360*3 = 1080 x 2340 px
+      const vb = svg.viewBox.baseVal;
+      const width = vb && vb.width ? vb.width : 360;
+      const height = vb && vb.height ? vb.height : 780;
+
+      const clone = svg.cloneNode(true);
+      clone.setAttribute('width', width);
+      clone.setAttribute('height', height);
+      if (!clone.getAttribute('xmlns')) {
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      }
+
+      const serializer = new XMLSerializer();
+      const svgStr = serializer.serializeToString(clone);
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const img = new Image();
+      img.onload = function () {
+        const canvas = document.createElement('canvas');
+        canvas.width = width * scale;
+        canvas.height = height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+
+        const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+        const dataUrl = canvas.toDataURL(mime, 0.95);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      };
+      img.src = url;
+    }
+
+    function downloadAll(format) {
+      const items = [
+        ['svg-wf-1', '01-wireframe-login'],
+        ['svg-wf-2', '02-wireframe-beranda'],
+        ['svg-wf-3', '03-wireframe-daftar-kendala'],
+        ['svg-wf-4', '04-wireframe-detail-kendala'],
+        ['svg-wf-5', '05-wireframe-wizard-lapor'],
+        ['svg-wf-6', '06-wireframe-modal-aksi'],
+        ['svg-wf-7', '07-wireframe-laporan'],
+        ['svg-wf-8', '08-wireframe-pengaturan'],
+      ];
+      const ext = format === 'jpeg' ? 'jpg' : 'png';
+      items.forEach((item, idx) => {
+        setTimeout(() => {
+          downloadWireframe(item[0], `${item[1]}.${ext}`, format);
+        }, idx * 250);
+      });
+    }
+  </script>
+</body>
+</html>
