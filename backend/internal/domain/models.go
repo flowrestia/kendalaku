@@ -60,7 +60,20 @@ type Order struct {
 	NamaPelanggan string    `db:"nama_pelanggan" json:"nama_pelanggan"`
 	Produk        string    `db:"produk" json:"produk"`
 	Jumlah        int       `db:"jumlah" json:"jumlah"`
+	Resi          *string   `db:"resi" json:"resi,omitempty"`
+	Courier       *string   `db:"courier" json:"courier,omitempty"`
 	CreatedAt     time.Time `db:"created_at" json:"created_at"`
+}
+
+// Model Pengaturan Integrasi Eksternal (Jeejak)
+type IntegrationSetting struct {
+	ID           int        `db:"id" json:"id"`
+	Provider     string     `db:"provider" json:"provider"`
+	BaseURL      string     `db:"base_url" json:"base_url"`
+	APIKey       string     `db:"api_key" json:"api_key"`
+	IsActive     bool       `db:"is_active" json:"is_active"`
+	LastSyncedAt *time.Time `db:"last_synced_at" json:"last_synced_at"`
+	UpdatedAt    time.Time  `db:"updated_at" json:"updated_at"`
 }
 
 // Model Kendala Pesanan
@@ -126,6 +139,15 @@ type IssueComment struct {
 	// Relasi
 	UserNama string `db:"user_nama" json:"user_nama"`
 	UserRole string `db:"user_role" json:"user_role"`
+}
+
+// Model Lampiran Kendala
+type IssueAttachment struct {
+	ID        uint64    `db:"id" json:"id"`
+	IssueID   uint64    `db:"issue_id" json:"issue_id"`
+	NamaFile  string    `db:"nama_file" json:"nama_file"`
+	Path      string    `db:"path" json:"path"`
+	CreatedAt time.Time `db:"created_at" json:"created_at"`
 }
 
 // Validasi Transisi Status Bisnis

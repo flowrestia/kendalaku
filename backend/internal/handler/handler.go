@@ -2,8 +2,10 @@ package handler
 
 import (
 	"errors"
+	"io"
 	"log"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -761,4 +763,246 @@ func (h *Handler) GetActivityLogs(c *gin.Context) {
 		return
 	}
 	response.Success(c, http.StatusOK, logs)
+}
+
+// ---------------- ISSUE ATTACHMENTS HANDLERS ----------------
+
+func (h *Handler) GetAttachments(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID kendala tidak valid")
+		return
+	}
+
+	list, err := h.svc.GetAttachments(id)
+	if err != nil {
+		response.NotFound(c, err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, list)
+}
+
+func (h *Handler) UploadAttachment(c *gin.Context) {
+	claims := h.getClaims(c)
+	if claims == nil {
+		response.Unauthorized(c, "Sesi tidak valid")
+		return
+	}
+
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID kendala tidak valid")
+		return
+	}
+
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 5<<20+8192)
+	fileHeader, err := c.FormFile("file")
+	if err != nil {
+		response.BadRequest(c, "File lampiran wajib disertakan (maksimal 5 MB)")
+		return
+	}
+
+	src, err := fileHeader.Open()
+	if err != nil {
+		response.BadRequest(c, "Gagal membaca file lampiran")
+		return
+	}
+	defer src.Close()
+
+	data, err := io.ReadAll(io.LimitReader(src, 5<<20+1))
+	if err != nil {
+		response.BadRequest(c, "Gagal membaca isi file lampiran")
+		return
+	}
+
+	att, err := h.svc.UploadAttachment(id, claims.UserID, claims.Role, fileHeader.Filename, data)
+	if err != nil {
+		if errors.Is(err, domain.ErrForbidden) {
+			response.Forbidden(c, err.Error())
+			return
+		}
+		if strings.Contains(err.Error(), "tidak ditemukan") {
+			response.NotFound(c, err.Error())
+			return
+		}
+		response.UnprocessableEntity(c, "INVALID_ATTACHMENT", err.Error())
+		return
+	}
+
+	response.Success(c, http.StatusCreated, att)
+}
+
+func (h *Handler) DownloadAttachment(c *gin.Context) {
+	issueID, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID kendala tidak valid")
+		return
+	}
+	attID, err := strconv.ParseUint(c.Param("attachmentId"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID lampiran tidak valid")
+		return
+	}
+
+	att, absPath, err := h.svc.GetAttachmentFile(issueID, attID)
+	if err != nil {
+		response.NotFound(c, err.Error())
+		return
+	}
+
+	safeName := filepath.Base(att.NamaFile)
+	c.Header("Content-Disposition", "inline; filename=\""+strings.ReplaceAll(safeName, "\"", "")+"\"")
+	c.File(absPath)
+}
+
+func (h *Handler) DeleteAttachment(c *gin.Context) {
+	claims := h.getClaims(c)
+	if claims == nil {
+		response.Unauthorized(c, "Sesi tidak valid")
+		return
+	}
+
+	issueID, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID kendala tidak valid")
+		return
+	}
+	attID, err := strconv.ParseUint(c.Param("attachmentId"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "ID lampiran tidak valid")
+		return
+	}
+
+	if err := h.svc.DeleteAttachment(issueID, attID, claims.UserID, claims.Role); err != nil {
+		if errors.Is(err, domain.ErrForbidden) {
+			response.Forbidden(c, err.Error())
+			return
+		}
+		response.NotFound(c, err.Error())
+		return
+	}
+
+	response.Success(c, http.StatusOK, gin.H{"message": "Lampiran berhasil dihapus"})
+}
+
+// ---------------- INTEGRASI API JEEJAK & MOCK ENDPOINT ----------------
+
+func (h *Handler) MockJeejakResi(c *gin.Context) {
+	apiKey := strings.TrimSpace(c.GetHeader("X-API-Key"))
+	if apiKey == "" {
+		authHeader := strings.TrimSpace(c.GetHeader("Authorization"))
+		if strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
+			apiKey = strings.TrimSpace(authHeader[7:])
+		}
+	}
+
+	if !h.svc.ValidateMockJeejakAPIKey(apiKey) {
+		response.Unauthorized(c, "API Key Jeejak tidak valid atau kosong")
+		return
+	}
+
+	mockItems := []domain.JeejakResiItem{
+		{
+			OrderCode:    "SPXID04829188001",
+			CustomerName: "H. Slamet Peternak",
+			Resi:         "SPXID04829188001",
+			Courier:      "Shopee Express",
+			OrderDate:    "2026-12-28",
+			Product:      "Pakan Ayam Broiler BR-1 Comfeed 10kg",
+		},
+		{
+			OrderCode:    "TT579204880002",
+			CustomerName: "Bu Warsiti Bebek",
+			Resi:         "TT579204880002",
+			Courier:      "J&T Express (TikTok)",
+			OrderDate:    "2026-12-28",
+			Product:      "Pakan Bebek Petelur New Hope 10kg",
+		},
+		{
+			OrderCode:    "SPXID04829188003",
+			CustomerName: "Kandang Berkah Jaya",
+			Resi:         "SPXID04829188003",
+			Courier:      "Shopee Express",
+			OrderDate:    "2026-12-27",
+			Product:      "Pakan Starter Ayam Pokphand 511 5kg",
+		},
+		{
+			OrderCode:    "TT579204880004",
+			CustomerName: "Mas Agus Ternak",
+			Resi:         "TT579204880004",
+			Courier:      "SiCepat (TikTok)",
+			OrderDate:    "2026-12-27",
+			Product:      "Dedak Padi Halus Murni Pakan Bebek 10kg",
+		},
+		{
+			OrderCode:    "SPXID04829188005",
+			CustomerName: "Pak Hendro Unggas",
+			Resi:         "SPXID04829188005",
+			Courier:      "Shopee Express",
+			OrderDate:    "2026-12-26",
+			Product:      "Konsentrat Bebek Petelur KBI 5kg",
+		},
+		{
+			OrderCode:    "TT579204880006",
+			CustomerName: "Ibu Sari Farm",
+			Resi:         "TT579204880006",
+			Courier:      "JNE Reguler (TikTok)",
+			OrderDate:    "2026-12-26",
+			Product:      "Pur Ayam Bangkok 594 Kemasan 5kg",
+		},
+		{
+			OrderCode:    "SPXID04829188007",
+			CustomerName: "CV Sumber Telur",
+			Resi:         "SPXID04829188007",
+			Courier:      "Shopee Express",
+			OrderDate:    "2026-12-25",
+			Product:      "Vitamin Unggas Vita Chicks + Elektrolit",
+		},
+	}
+
+	response.Success(c, http.StatusOK, mockItems)
+}
+
+func (h *Handler) GetJeejakSettings(c *gin.Context) {
+	setting, err := h.svc.GetJeejakSettings()
+	if err != nil {
+		log.Printf("[ERROR] GetJeejakSettings: %v", err)
+		response.InternalServerError(c, "Gagal memuat pengaturan integrasi Jeejak")
+		return
+	}
+	response.Success(c, http.StatusOK, setting)
+}
+
+func (h *Handler) UpdateJeejakSettings(c *gin.Context) {
+	var req domain.UpdateJeejakSettingsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Base URL dan API Key wajib diisi")
+		return
+	}
+
+	updated, err := h.svc.UpdateJeejakSettings(req)
+	if err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, updated)
+}
+
+func (h *Handler) TestJeejakConnection(c *gin.Context) {
+	res, err := h.svc.TestJeejakConnection()
+	if err != nil {
+		log.Printf("[ERROR] TestJeejakConnection: %v", err)
+		response.InternalServerError(c, "Gagal menguji koneksi ke Jeejak")
+		return
+	}
+	response.Success(c, http.StatusOK, res)
+}
+
+func (h *Handler) SyncJeejakResi(c *gin.Context) {
+	res, err := h.svc.SyncJeejakResi()
+	if err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, res)
 }

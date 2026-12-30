@@ -149,14 +149,14 @@ func (r *Repository) DeleteCategory(id uint64) error {
 
 func (r *Repository) GetAllOrders() ([]domain.Order, error) {
 	orders := make([]domain.Order, 0)
-	query := "SELECT id, kode_pesanan, nama_pelanggan, produk, jumlah, created_at FROM orders ORDER BY id DESC"
+	query := "SELECT id, kode_pesanan, nama_pelanggan, produk, jumlah, resi, courier, created_at FROM orders ORDER BY id DESC"
 	err := r.db.Select(&orders, query)
 	return orders, err
 }
 
 func (r *Repository) GetOrderByID(id uint64) (*domain.Order, error) {
 	var order domain.Order
-	query := "SELECT id, kode_pesanan, nama_pelanggan, produk, jumlah, created_at FROM orders WHERE id = ?"
+	query := "SELECT id, kode_pesanan, nama_pelanggan, produk, jumlah, resi, courier, created_at FROM orders WHERE id = ?"
 	err := r.db.Get(&order, query, id)
 	if err != nil {
 		return nil, err
@@ -755,5 +755,137 @@ func (r *Repository) GetIssuesDueSoon(hours int) ([]domain.OrderIssue, error) {
 	err := r.db.Select(&list, query, hours)
 	return list, err
 }
+
+// ---------------- ISSUE ATTACHMENTS REPOSITORY ----------------
+
+func (r *Repository) GetAttachmentsByIssueID(issueID uint64) ([]domain.IssueAttachment, error) {
+	list := make([]domain.IssueAttachment, 0)
+	query := `SELECT id, issue_id, nama_file, path, created_at
+			  FROM issue_attachments
+			  WHERE issue_id = ?
+			  ORDER BY created_at DESC, id DESC`
+	err := r.db.Select(&list, query, issueID)
+	return list, err
+}
+
+func (r *Repository) GetAttachmentByID(issueID, attachmentID uint64) (*domain.IssueAttachment, error) {
+	var att domain.IssueAttachment
+	query := `SELECT id, issue_id, nama_file, path, created_at
+			  FROM issue_attachments
+			  WHERE id = ? AND issue_id = ?`
+	err := r.db.Get(&att, query, attachmentID, issueID)
+	if err != nil {
+		return nil, err
+	}
+	return &att, nil
+}
+
+func (r *Repository) CreateAttachment(att *domain.IssueAttachment) (uint64, error) {
+	query := `INSERT INTO issue_attachments (issue_id, nama_file, path, created_at)
+			  VALUES (?, ?, ?, UTC_TIMESTAMP())`
+	res, err := r.db.Exec(query, att.IssueID, att.NamaFile, att.Path)
+	if err != nil {
+		return 0, err
+	}
+	id, _ := res.LastInsertId()
+	return uint64(id), nil
+}
+
+func (r *Repository) DeleteAttachment(issueID, attachmentID uint64) error {
+	_, err := r.db.Exec("DELETE FROM issue_attachments WHERE id = ? AND issue_id = ?", attachmentID, issueID)
+	return err
+}
+
+// ---------------- INTEGRATION SETTINGS & JEEJAK SYNC ----------------
+
+func (r *Repository) GetIntegrationSetting(provider string) (*domain.IntegrationSetting, error) {
+	var s domain.IntegrationSetting
+	query := `SELECT id, provider, base_url, api_key, is_active, last_synced_at, updated_at
+			  FROM integration_settings
+			  WHERE provider = ?`
+	err := r.db.Get(&s, query, provider)
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
+func (r *Repository) UpsertIntegrationSetting(provider, baseURL, apiKey string, isActive bool) error {
+	query := `INSERT INTO integration_settings (provider, base_url, api_key, is_active)
+			  VALUES (?, ?, ?, ?)
+			  ON DUPLICATE KEY UPDATE
+			    base_url = VALUES(base_url),
+			    api_key = VALUES(api_key),
+			    is_active = VALUES(is_active)`
+	_, err := r.db.Exec(query, provider, baseURL, apiKey, isActive)
+	return err
+}
+
+func (r *Repository) UpdateIntegrationLastSynced(provider string, syncedAt time.Time) error {
+	_, err := r.db.Exec(
+		"UPDATE integration_settings SET last_synced_at = ? WHERE provider = ?",
+		syncedAt, provider,
+	)
+	return err
+}
+
+func (r *Repository) UpsertOrderFromJeejak(item domain.JeejakResiItem) error {
+	var existingID uint64
+	var err error
+	if strings.TrimSpace(item.Resi) != "" {
+		err = r.db.Get(
+			&existingID,
+			"SELECT id FROM orders WHERE kode_pesanan = ? OR resi = ? LIMIT 1",
+			item.OrderCode, item.Resi,
+		)
+	} else {
+		err = r.db.Get(
+			&existingID,
+			"SELECT id FROM orders WHERE kode_pesanan = ? LIMIT 1",
+			item.OrderCode,
+		)
+	}
+
+	var resiPtr *string
+	if strings.TrimSpace(item.Resi) != "" {
+		v := strings.TrimSpace(item.Resi)
+		resiPtr = &v
+	}
+	var courierPtr *string
+	if strings.TrimSpace(item.Courier) != "" {
+		v := strings.TrimSpace(item.Courier)
+		courierPtr = &v
+	}
+
+	if err == nil && existingID > 0 {
+		_, updErr := r.db.Exec(
+			"UPDATE orders SET nama_pelanggan = ?, resi = ?, courier = ? WHERE id = ?",
+			item.CustomerName, resiPtr, courierPtr, existingID,
+		)
+		return updErr
+	}
+
+	produk := strings.TrimSpace(item.Product)
+	if produk == "" {
+		produk = "Pesanan Sinkronisasi Jeejak"
+	}
+
+	createdAt := time.Now().UTC()
+	if strings.TrimSpace(item.OrderDate) != "" {
+		if parsed, parseErr := time.Parse(time.RFC3339, item.OrderDate); parseErr == nil {
+			createdAt = parsed.UTC()
+		} else if parsed, parseErr := time.Parse("2006-01-02", item.OrderDate); parseErr == nil {
+			createdAt = parsed.UTC()
+		}
+	}
+
+	_, insErr := r.db.Exec(
+		`INSERT INTO orders (kode_pesanan, nama_pelanggan, produk, jumlah, resi, courier, created_at)
+		 VALUES (?, ?, ?, 1, ?, ?, ?)`,
+		item.OrderCode, item.CustomerName, produk, resiPtr, courierPtr, createdAt,
+	)
+	return insErr
+}
+
 
 

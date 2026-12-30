@@ -56,6 +56,9 @@ func SetupRouter(h *Handler, tokenMaker *jwt.TokenMaker) *gin.Engine {
 			auth.POST("/login", h.Login)
 		}
 
+		// Mock Endpoint Simulasi Jeejak (Validasi X-API-Key / Bearer)
+		api.GET("/mock/jeejak/resi", h.MockJeejakResi)
+
 		// Protected Routes (Membutuhkan Bearer Token)
 		protected := api.Group("")
 		var activeChecker func(uint64) (bool, error)
@@ -94,6 +97,10 @@ func SetupRouter(h *Handler, tokenMaker *jwt.TokenMaker) *gin.Engine {
 			protected.PATCH("/issues/:id/assign", middleware.RequireRole(domain.RoleAdmin), h.ReassignIssue)
 			protected.GET("/issues/:id/comments", h.GetComments)
 			protected.POST("/issues/:id/comments", h.CreateComment)
+			protected.GET("/issues/:id/attachments", h.GetAttachments)
+			protected.POST("/issues/:id/attachments", h.UploadAttachment)
+			protected.GET("/issues/:id/attachments/:attachmentId/download", h.DownloadAttachment)
+			protected.DELETE("/issues/:id/attachments/:attachmentId", h.DeleteAttachment)
 
 			// Share WhatsApp (Fase 6B)
 			protected.GET("/share/issues", h.ShareText)
@@ -114,6 +121,12 @@ func SetupRouter(h *Handler, tokenMaker *jwt.TokenMaker) *gin.Engine {
 
 			// Fase 3: Riwayat Aktivitas Seluruh Kendala
 			protected.GET("/activities", h.GetActivityLogs)
+
+			// Integrasi API Jeejak (Khusus Admin)
+			protected.GET("/settings/jeejak", middleware.RequireRole(domain.RoleAdmin), h.GetJeejakSettings)
+			protected.PUT("/settings/jeejak", middleware.RequireRole(domain.RoleAdmin), h.UpdateJeejakSettings)
+			protected.POST("/integrations/jeejak/test", middleware.RequireRole(domain.RoleAdmin), h.TestJeejakConnection)
+			protected.POST("/integrations/jeejak/sync", middleware.RequireRole(domain.RoleAdmin), h.SyncJeejakResi)
 		}
 	}
 

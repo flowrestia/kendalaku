@@ -155,9 +155,25 @@ func TestIssueMutationsAndPermissions_Integration(t *testing.T) {
 		}
 	})
 
+	// Ambil order_id valid pertama dari /api/v1/orders
+	reqOrd, _ := http.NewRequest(http.MethodGet, "/api/v1/orders", nil)
+	reqOrd.Header.Set("Authorization", "Bearer "+adminToken)
+	wOrd := httptest.NewRecorder()
+	r.ServeHTTP(wOrd, reqOrd)
+	var ordResp struct {
+		Data []struct {
+			ID uint64 `json:"id"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(wOrd.Body.Bytes(), &ordResp)
+	if len(ordResp.Data) == 0 {
+		t.Fatalf("tidak ada pesanan simulasi di database")
+	}
+	validOrderID := ordResp.Data[0].ID
+
 	createIssue := func(judul string, assignedTo uint64) uint64 {
 		payload := map[string]interface{}{
-			"order_id":    1,
+			"order_id":    validOrderID,
 			"category_id": 1,
 			"judul":       judul,
 			"deskripsi":   "Deskripsi pengujian audit",

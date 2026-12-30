@@ -3,9 +3,15 @@ package service
 import (
 	"bytes"
 	"encoding/csv"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -1148,6 +1154,287 @@ func (s *Service) GetIssuesDueSoon(hours int) ([]domain.OrderIssue, error) {
 		list = make([]domain.OrderIssue, 0)
 	}
 	return list, nil
+}
+
+// ---------------- ISSUE ATTACHMENTS SERVICE ----------------
+
+const maxAttachmentSize = 5 * 1024 * 1024 // 5 MB
+
+var safeFileRegex = regexp.MustCompile(`[^a-zA-Z0-9._-]+`)
+
+func (s *Service) GetAttachments(issueID uint64) ([]domain.IssueAttachment, error) {
+	if _, err := s.repo.GetIssueByID(issueID); err != nil {
+		return nil, errors.New("kendala tidak ditemukan")
+	}
+	list, err := s.repo.GetAttachmentsByIssueID(issueID)
+	if err != nil {
+		return nil, err
+	}
+	if list == nil {
+		list = make([]domain.IssueAttachment, 0)
+	}
+	return list, nil
+}
+
+func (s *Service) UploadAttachment(issueID, userID uint64, userRole, origFilename string, data []byte) (*domain.IssueAttachment, error) {
+	issue, err := s.repo.GetIssueByID(issueID)
+	if err != nil {
+		return nil, errors.New("kendala tidak ditemukan")
+	}
+
+	if userRole != domain.RoleAdmin {
+		isAssignee := issue.AssignedTo != nil && *issue.AssignedTo == userID
+		if !isAssignee && issue.CreatedBy != userID {
+			return nil, domain.ErrForbidden
+		}
+	}
+
+	if len(data) == 0 {
+		return nil, errors.New("file lampiran kosong")
+	}
+	if len(data) > maxAttachmentSize {
+		return nil, errors.New("ukuran file lampiran maksimal 5 MB")
+	}
+
+	baseName := filepath.Base(strings.TrimSpace(origFilename))
+	ext := strings.ToLower(filepath.Ext(baseName))
+	detected := http.DetectContentType(data)
+	allowedMIME := map[string]string{
+		".jpg":  "image/jpeg",
+		".jpeg": "image/jpeg",
+		".png":  "image/png",
+		".webp": "image/webp",
+		".pdf":  "application/pdf",
+	}
+	expectedMIME, ok := allowedMIME[ext]
+	if !ok || !strings.HasPrefix(detected, expectedMIME) {
+		return nil, errors.New("format file harus JPG, PNG, WEBP, atau PDF yang valid")
+	}
+
+	cleanName := safeFileRegex.ReplaceAllString(baseName, "_")
+	if len(cleanName) > 120 {
+		cleanName = cleanName[len(cleanName)-120:]
+	}
+
+	relDir := filepath.Join("uploads", "issues", fmt.Sprintf("%d", issueID))
+	if err := os.MkdirAll(relDir, 0o755); err != nil {
+		return nil, fmt.Errorf("gagal menyiapkan direktori unggahan: %w", err)
+	}
+
+	storedName := fmt.Sprintf("%d_%s", time.Now().UTC().UnixNano(), cleanName)
+	relPath := filepath.ToSlash(filepath.Join(relDir, storedName))
+	if err := os.WriteFile(relPath, data, 0o644); err != nil {
+		return nil, fmt.Errorf("gagal menyimpan file lampiran: %w", err)
+	}
+
+	att := &domain.IssueAttachment{
+		IssueID:  issueID,
+		NamaFile: baseName,
+		Path:     relPath,
+	}
+	attID, err := s.repo.CreateAttachment(att)
+	if err != nil {
+		_ = os.Remove(relPath)
+		return nil, fmt.Errorf("gagal mencatat lampiran ke database: %w", err)
+	}
+	return s.repo.GetAttachmentByID(issueID, attID)
+}
+
+func (s *Service) GetAttachmentFile(issueID, attachmentID uint64) (*domain.IssueAttachment, string, error) {
+	att, err := s.repo.GetAttachmentByID(issueID, attachmentID)
+	if err != nil {
+		return nil, "", errors.New("lampiran tidak ditemukan")
+	}
+
+	absBase, err := filepath.Abs("uploads")
+	if err != nil {
+		return nil, "", err
+	}
+	absTarget, err := filepath.Abs(filepath.FromSlash(att.Path))
+	if err != nil || !strings.HasPrefix(absTarget, absBase+string(filepath.Separator)) {
+		return nil, "", errors.New("lokasi file lampiran tidak valid")
+	}
+	if _, err := os.Stat(absTarget); err != nil {
+		return nil, "", errors.New("berkas lampiran tidak ditemukan di server")
+	}
+	return att, absTarget, nil
+}
+
+func (s *Service) DeleteAttachment(issueID, attachmentID, userID uint64, userRole string) error {
+	issue, err := s.repo.GetIssueByID(issueID)
+	if err != nil {
+		return errors.New("kendala tidak ditemukan")
+	}
+
+	if userRole != domain.RoleAdmin {
+		isAssignee := issue.AssignedTo != nil && *issue.AssignedTo == userID
+		if !isAssignee && issue.CreatedBy != userID {
+			return domain.ErrForbidden
+		}
+	}
+
+	att, err := s.repo.GetAttachmentByID(issueID, attachmentID)
+	if err != nil {
+		return errors.New("lampiran tidak ditemukan")
+	}
+
+	if err := s.repo.DeleteAttachment(issueID, attachmentID); err != nil {
+		return err
+	}
+	_ = os.Remove(filepath.FromSlash(att.Path))
+	return nil
+}
+
+// ---------------- INTEGRASI API JEEJAK ----------------
+
+func (s *Service) GetJeejakSettings() (*domain.IntegrationSetting, error) {
+	setting, err := s.repo.GetIntegrationSetting("jeejak")
+	if err != nil {
+		// Fallback default jika baris seed belum ada
+		return &domain.IntegrationSetting{
+			Provider: "jeejak",
+			BaseURL:  "http://localhost:8080/api/v1/mock/jeejak/resi",
+			APIKey:   "demo-jeejak-key-2026",
+			IsActive: false,
+		}, nil
+	}
+	return setting, nil
+}
+
+func (s *Service) UpdateJeejakSettings(req domain.UpdateJeejakSettingsRequest) (*domain.IntegrationSetting, error) {
+	baseURL := strings.TrimSpace(req.BaseURL)
+	apiKey := strings.TrimSpace(req.APIKey)
+
+	if !strings.HasPrefix(baseURL, "http://") && !strings.HasPrefix(baseURL, "https://") {
+		return nil, errors.New("Base URL harus diawali dengan http:// atau https://")
+	}
+	if apiKey == "" {
+		return nil, errors.New("API Key tidak boleh kosong")
+	}
+
+	if err := s.repo.UpsertIntegrationSetting("jeejak", baseURL, apiKey, req.IsActive); err != nil {
+		return nil, err
+	}
+	return s.repo.GetIntegrationSetting("jeejak")
+}
+
+func (s *Service) ValidateMockJeejakAPIKey(providedKey string) bool {
+	providedKey = strings.TrimSpace(providedKey)
+	if providedKey == "" {
+		return false
+	}
+	setting, err := s.GetJeejakSettings()
+	expected := "demo-jeejak-key-2026"
+	if err == nil && strings.TrimSpace(setting.APIKey) != "" {
+		expected = strings.TrimSpace(setting.APIKey)
+	}
+	return providedKey == expected
+}
+
+func (s *Service) TestJeejakConnection() (*domain.JeejakTestResponse, error) {
+	setting, err := s.GetJeejakSettings()
+	if err != nil {
+		return nil, err
+	}
+
+	client := &http.Client{Timeout: 5 * time.Second}
+	httpReq, err := http.NewRequest(http.MethodGet, setting.BaseURL, nil)
+	if err != nil {
+		return &domain.JeejakTestResponse{
+			Connected: false,
+			Message:   fmt.Sprintf("URL tidak valid: %v", err),
+		}, nil
+	}
+	httpReq.Header.Set("X-API-Key", setting.APIKey)
+	httpReq.Header.Set("Authorization", "Bearer "+setting.APIKey)
+
+	resp, err := client.Do(httpReq)
+	if err != nil {
+		return &domain.JeejakTestResponse{
+			Connected: false,
+			Message:   fmt.Sprintf("Gagal menghubungi server Jeejak: %v", err),
+		}, nil
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return &domain.JeejakTestResponse{
+			Connected:  true,
+			StatusCode: resp.StatusCode,
+			Message:    "Koneksi ke API Jeejak berhasil!",
+		}, nil
+	}
+
+	return &domain.JeejakTestResponse{
+		Connected:  false,
+		StatusCode: resp.StatusCode,
+		Message:    fmt.Sprintf("Server Jeejak merespons status HTTP %d", resp.StatusCode),
+	}, nil
+}
+
+func (s *Service) SyncJeejakResi() (*domain.JeejakSyncResponse, error) {
+	setting, err := s.GetJeejakSettings()
+	if err != nil {
+		return nil, err
+	}
+	if !setting.IsActive {
+		return nil, errors.New("Integrasi API Jeejak belum diaktifkan. Aktifkan terlebih dahulu.")
+	}
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	httpReq, err := http.NewRequest(http.MethodGet, setting.BaseURL, nil)
+	if err != nil {
+		return nil, fmt.Errorf("URL Jeejak tidak valid: %w", err)
+	}
+	httpReq.Header.Set("X-API-Key", setting.APIKey)
+	httpReq.Header.Set("Authorization", "Bearer "+setting.APIKey)
+
+	resp, err := client.Do(httpReq)
+	if err != nil {
+		return nil, fmt.Errorf("gagal terhubung ke API Jeejak: %w", err)
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 5*1024*1024))
+	if err != nil {
+		return nil, fmt.Errorf("gagal membaca respons Jeejak: %w", err)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("API Jeejak mengembalikan status HTTP %d", resp.StatusCode)
+	}
+
+	// Mendukung format wrapper {"success":true,"data":[...]} maupun array langsung [...]
+	var items []domain.JeejakResiItem
+	var wrapped struct {
+		Data []domain.JeejakResiItem `json:"data"`
+	}
+	if err := json.Unmarshal(bodyBytes, &wrapped); err == nil && wrapped.Data != nil {
+		items = wrapped.Data
+	} else if err := json.Unmarshal(bodyBytes, &items); err != nil {
+		return nil, fmt.Errorf("format JSON dari API Jeejak tidak sesuai: %w", err)
+	}
+
+	synced := 0
+	for _, item := range items {
+		if strings.TrimSpace(item.OrderCode) == "" {
+			continue
+		}
+		if err := s.repo.UpsertOrderFromJeejak(item); err != nil {
+			return nil, fmt.Errorf("gagal menyimpan resi %s: %w", item.OrderCode, err)
+		}
+		synced++
+	}
+
+	nowUTC := time.Now().UTC()
+	if err := s.repo.UpdateIntegrationLastSynced("jeejak", nowUTC); err != nil {
+		return nil, err
+	}
+
+	return &domain.JeejakSyncResponse{
+		SyncedCount:  synced,
+		LastSyncedAt: nowUTC,
+		Message:      fmt.Sprintf("%d data resi berhasil disinkronkan", synced),
+	}, nil
 }
 
 
